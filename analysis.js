@@ -222,7 +222,11 @@ export function compare(user, ref, opts = {}) {
     .map(p => (p.err > 8 && !(p.worst > 18 && p.worst > 1.8 * p.err) ? { k: p.k, t: p.t, text: tipText(p, best.mirrored) }
       : { k: p.k, t: p.t, text: 'At this point: ' + tipText({ ...p, bias: p.worstBias, err: p.worst }, best.mirrored, true) }));
   const section = sub ? { from: rTime(best.path[0][1]), to: rTime(best.path[best.path.length - 1][1]) } : null;
-  return { overall, per, tips, timeline, mirrored: best.mirrored, section, uDur, rDur };
+  // Time alignment for synced playback: for each sample of the attempt, the matching reference time.
+  const acc2 = new Map();
+  for (const [i, j] of best.path) { const t = uTime(i); const o = acc2.get(i) || { t, s: 0, c: 0 }; o.s += rTime(j); o.c++; acc2.set(i, o); }
+  const align = [...acc2.values()].sort((x, y) => x.t - y.t).map(o => [+o.t.toFixed(3), +(o.s / o.c).toFixed(3)]);
+  return { overall, per, tips, timeline, mirrored: best.mirrored, section, uDur, rDur, align };
 }
 
 function tipText(p, mirrored, local = false) {
@@ -293,4 +297,34 @@ export function tempo(ankles, fps) {
   }
   const mins = ankles.length / fps / 60;
   return steps ? Math.round(steps / mins) : 0;
+}
+
+// Reference time for a given attempt time (linear between aligned samples).
+export function mapTime(align, t) {
+  if (!align?.length) return t;
+  if (t <= align[0][0]) return align[0][1] - (align[0][0] - t);
+  const last = align[align.length - 1];
+  if (t >= last[0]) return last[1] + (t - last[0]);
+  let lo = 0, hi = align.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (align[mid][0] <= t) lo = mid; else hi = mid; }
+  const [t0, r0] = align[lo], [t1, r1] = align[hi];
+  return r0 + (r1 - r0) * (t - t0) / ((t1 - t0) || 1);
+}
+
+// Place the reference skeleton over the user's body: same hip centre, scaled to the
+// user's torso length, mirrored if the attempt was danced on the other side.
+// Landmarks are normalised to their own frame, so aspect ratios (w/h) are needed.
+export function fitGhost(refLm, userLm, rAsp, uAsp, mirrored) {
+  if (!refLm || !userLm) return null;
+  const P = (lm, i, a) => ({ x: lm[i].x * a, y: lm[i].y });
+  const mid = (lm, a, i, j) => { const p = P(lm, i, a), q = P(lm, j, a); return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
+  const rh = mid(refLm, rAsp, 23, 24), rs = mid(refLm, rAsp, 11, 12), uh = mid(userLm, uAsp, 23, 24), us = mid(userLm, uAsp, 11, 12);
+  const rT = Math.hypot(rs.x - rh.x, rs.y - rh.y), uT = Math.hypot(us.x - uh.x, us.y - uh.y);
+  if (!rT || !uT) return null;
+  const k = uT / rT;
+  return refLm.map(p => {
+    let dx = (p.x * rAsp - rh.x) * k; const dy = (p.y - rh.y) * k;
+    if (mirrored) dx = -dx;
+    return { x: (uh.x + dx) / uAsp, y: uh.y + dy, visibility: p.visibility };
+  });
 }

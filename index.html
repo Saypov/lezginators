@@ -75,6 +75,10 @@ nav button.on{color:var(--gold)}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0}
 .chk .p{width:52px;text-align:right;font-weight:700}
 .spark{width:90px;height:28px}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cmpgrid .stage{aspect-ratio:9/16;max-height:none}
+.cmpgrid.one{grid-template-columns:1fr}.cmpgrid.one .stage{aspect-ratio:3/4;max-height:70vh}
+.cmpgrid .lbl{font-size:13px;margin-bottom:4px}.flip{transform:scaleX(-1)}
+input[type=range]{-webkit-appearance:auto;appearance:auto;padding:0;border:0;background:none;min-height:0;accent-color:var(--gold)}
 .keep{display:flex!important;gap:10px;align-items:center;margin:12px 0 0!important;font-size:15px!important;color:var(--tx)!important}.keep input{width:20px;height:20px;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold);flex:none}
 .chead{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;text-align:left;color:var(--tx)}
 .chead h2{margin:0}.ccount{color:var(--mut);font-size:14px;opacity:0;transition:opacity .25s}
@@ -151,7 +155,17 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
     </div>
     <div class="card" id="resTipsCard"><h2>What to fix</h2><div id="resTips"></div></div>
     <div class="card"><div class="stage" id="revStage"><video id="revVid" playsinline controls muted></video><canvas id="revCv"></canvas></div>
-      <div class="row" style="margin-top:10px"><button class="sm" data-act="rev-slow">0.5× speed</button><button class="sm hide" data-act="ref-play" id="refPlayBtn">▶ Show reference</button></div>
+      <div class="row" style="margin-top:10px"><button class="sm" data-act="rev-slow">0.5× speed</button><button class="sm hide" data-act="ref-play" id="refPlayBtn">▶ Show reference</button><button class="sm hide pri" data-act="cmp-open" id="cmpBtn">⇆ Compare</button></div>
+      <div id="cmpBox" class="hide" style="margin-top:12px">
+        <div class="seg" id="cmpMode"><button data-cmp="side" class="on">Side by side</button><button data-cmp="ghost">Ghost overlay</button></div>
+        <div class="cmpgrid" id="cmpGrid">
+          <div><div class="mut lbl" id="cmpLbl1">You</div><div class="stage" id="cmpUStage"><video id="cmpU" playsinline muted></video><canvas id="cmpUCv"></canvas></div></div>
+          <div id="cmpRCol"><div class="mut lbl" id="cmpRLbl">Reference</div><div class="stage" id="cmpRStage"><video id="cmpR" playsinline muted></video><canvas id="cmpRCv"></canvas></div></div>
+        </div>
+        <div class="mut" id="cmpNote" style="font-size:13px;margin-top:6px"></div>
+        <div class="row" style="margin-top:8px"><button class="sm" data-act="cmp-play" id="cmpPlayBtn">▶ Play</button><input type="range" id="cmpSeek" min="0" max="1000" value="0" class="grow"><span class="mut" id="cmpT" style="font-size:13px;min-width:34px">0:00</span></div>
+        <div class="row" style="margin-top:8px"><button class="sm" data-act="cmp-speed" id="cmpSpeedBtn">Speed 1×</button><button class="sm" data-act="cmp-close">Close compare</button></div>
+      </div>
       <div class="stage hide" id="refStage" style="margin-top:10px"><video id="refVid" playsinline controls muted></video></div>
     </div>
     <div class="card" id="resBreak"><h2>Breakdown</h2><div id="resFeats"></div></div>
@@ -222,9 +236,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.3.0'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus, mapTime, fitGhost } from './analysis.js?v=1.4.0'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -332,21 +346,25 @@ let lastTs = 0;
 const nextTs = t => (lastTs = Math.max(lastTs + 1, Math.round(t)));
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [27, 29], [28, 30]];
-function drawPose(cv, vid, lm, colorFn) {
+function drawPose(cv, vid, lm, colorFn, ghost) {
   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
   const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
-  if (!lm || !vid.videoWidth) return;
+  if (!vid.videoWidth) return;
   const sc = Math.min(cv.width / vid.videoWidth, cv.height / vid.videoHeight), w = vid.videoWidth * sc, h = vid.videoHeight * sc, ox = (cv.width - w) / 2, oy = (cv.height - h) / 2;
-  const P = i => [ox + lm[i].x * w, oy + lm[i].y * h];
-  ctx.lineCap = 'round'; ctx.lineWidth = 4 * dpr;
-  for (const [a, b] of BONES) {
-    if ((lm[a].visibility ?? 1) < 0.5 || (lm[b].visibility ?? 1) < 0.5) continue;
-    ctx.strokeStyle = colorFn ? colorFn(a, b) : '#d4a24c';
-    ctx.beginPath(); ctx.moveTo(...P(a)); ctx.lineTo(...P(b)); ctx.stroke();
-  }
-  ctx.fillStyle = '#fff';
-  for (const i of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { if ((lm[i].visibility ?? 1) < 0.5) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 3.5 * dpr, 0, 7); ctx.fill(); }
+  const sk = (L, stroke, width, dots) => {
+    const P = i => [ox + L[i].x * w, oy + L[i].y * h];
+    ctx.lineCap = 'round'; ctx.lineWidth = width * dpr;
+    for (const [a, b] of BONES) {
+      if ((L[a].visibility ?? 1) < 0.5 || (L[b].visibility ?? 1) < 0.5) continue;
+      ctx.strokeStyle = stroke(a, b); ctx.beginPath(); ctx.moveTo(...P(a)); ctx.lineTo(...P(b)); ctx.stroke();
+    }
+    if (!dots) return;
+    ctx.fillStyle = dots;
+    for (const i of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { if ((L[i].visibility ?? 1) < 0.5) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 3.5 * dpr, 0, 7); ctx.fill(); }
+  };
+  if (ghost) sk(ghost, () => 'rgba(120,200,255,.75)', 7, 'rgba(120,200,255,.85)'); // reference "ghost", drawn underneath
+  if (lm) sk(lm, colorFn || (() => '#d4a24c'), 4, '#fff');
 }
 
 /* ---------- live camera ---------- */
@@ -458,7 +476,7 @@ async function analyseClip(blob, { mode, moveId }) {
   if (mode === 'ref') {
     const m = S.moves.find(x => x.id === moveId); if (!m) return;
     m.ref = { f: JSON.stringify(packF(ex.f)), fps: ex.fps, dur: +ex.dur.toFixed(1), spm: tempo(ex.ank, ex.fps) || 0, at: today() }; m.u = Date.now();
-    try { await idb.put(moveId, blob); localRefs.add(moveId); } catch (e) {}
+    try { await idb.put(moveId, { blob, lm: ex.lm, fps: ex.fps }); localRefs.add(moveId); } catch (e) {}
     commit(); toast(`Reference saved for “${m.name}” (${mmss(ex.dur)})`); return;
   }
   const m = S.moves.find(x => x.id === moveId);
@@ -537,12 +555,96 @@ function showResult() {
   v.load();
   $('#refStage').classList.add('hide');
   $('#refPlayBtn').classList.toggle('hide', !(m && localRefs.has(m.id)));
+  $('#cmpBtn').classList.toggle('hide', !(m && localRefs.has(m.id) && r.kind === 'ref' && r.align));
+  cmpClose();
   $('#resNote').value = '';
   $('#saveCard').classList.toggle('hide', !!current.viewing); $('#viewCard').classList.toggle('hide', !current.viewing);
   if (current.viewing) { const se = S.sessions.find(x => x.id === current.viewing); $('#viewInfo').textContent = `Saved ${se ? new Date(se.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : ''}${se?.note ? ' · ' + se.note : ''} · video ${fmtMB(current.blob.size)}`; }
   else { $('#keepVid').checked = localStorage.getItem('lz-keep') === '1'; $('#keepInfo').textContent = ` · ${fmtMB(current.blob.size)}, stored on this device`; }
   setTimeout(() => $('#resCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
+
+/* ---------- compare with reference (synced side by side / ghost) ---------- */
+async function getRef(id) { const v = await idb.get(id).catch(() => null); return !v ? null : v instanceof Blob ? { blob: v } : v; }
+const cmp = { on: false, mode: 'side', raf: 0, rate: 1, ref: null, urls: [] };
+async function cmpOpen() {
+  const m = S.moves.find(x => x.id === current.moveId);
+  let ref = await getRef(current.moveId); if (!ref) { toast('Reference video not on this device'); return; }
+  if (!ref.lm) { // references saved before v1.4 have no skeleton yet: work it out once
+    $('#cmpBtn').textContent = 'Preparing reference…'; $('#cmpBtn').disabled = true;
+    try { const ex = await extract(ref.blob, p => { $('#cmpBtn').textContent = `Preparing reference… ${Math.round(p * 100)}%`; }); ref = { blob: ref.blob, lm: ex.lm, fps: ex.fps }; await idb.put(current.moveId, ref); }
+    catch (e) { toast('Could not read the reference video'); return; }
+    finally { $('#cmpBtn').textContent = '⇆ Compare'; $('#cmpBtn').disabled = false; }
+  }
+  cmp.ref = ref; cmp.on = true;
+  const U = $('#cmpU'), Rv = $('#cmpR');
+  cmp.urls.forEach(u => URL.revokeObjectURL(u)); cmp.urls = [URL.createObjectURL(current.blob), URL.createObjectURL(ref.blob)];
+  U.src = cmp.urls[0]; Rv.src = cmp.urls[1];
+  const mir = !!current.result.mirrored;
+  $('#cmpRStage').classList.toggle('flip', mir);
+  $('#cmpRLbl').textContent = mir ? 'Reference (flipped to your side)' : 'Reference';
+  const sec = current.result.section;
+  $('#cmpNote').textContent = 'The reference speeds up or slows down to stay on the same moment as you.' + (sec ? ` Your clip matches ${mmss(sec.from)}–${mmss(sec.to)} of it.` : '');
+  $('#cmpBox').classList.remove('hide'); $('#revVid').pause();
+  setCmpMode(cmp.mode);
+  U.onloadedmetadata = () => { U.currentTime = Math.max(0.05, current.result.align?.[0]?.[0] || 0); };
+  U.onseeked = () => { if (U.paused) { cmpSync(true); cmpDraw(); } };
+  Rv.onseeked = () => { if (U.paused) cmpDraw(); };
+  U.onplay = () => { $('#cmpPlayBtn').textContent = '❚❚ Pause'; cmpLoop(); if (cmp.mode === 'side') Rv.play().catch(() => {}); };
+  U.onpause = () => { $('#cmpPlayBtn').textContent = '▶ Play'; Rv.pause(); cmpSync(true); };
+  U.onended = U.onpause;
+  setTimeout(() => $('#cmpBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
+function setCmpMode(mode) {
+  cmp.mode = mode;
+  $$('#cmpMode button').forEach(b => b.classList.toggle('on', b.dataset.cmp === mode));
+  $('#cmpGrid').classList.toggle('one', mode === 'ghost'); $('#cmpRCol').classList.toggle('hide', mode === 'ghost');
+  $('#cmpLbl1').textContent = mode === 'ghost' ? 'You (gold) · reference ghost (blue), scaled to your body' : 'You';
+  if (mode === 'ghost') $('#cmpR').pause(); else if (!$('#cmpU').paused) $('#cmpR').play().catch(() => {});
+  cmpDraw();
+}
+function cmpClose() {
+  cmp.on = false; cancelAnimationFrame(cmp.raf);
+  $('#cmpU').pause(); $('#cmpR').pause(); $('#cmpBox').classList.add('hide');
+}
+const uIdx = t => Math.min(current.ex.lm.length - 1, Math.max(0, Math.round(t * current.ex.fps)));
+const rIdx = t => Math.min(cmp.ref.lm.length - 1, Math.max(0, Math.round(t * cmp.ref.fps)));
+// Keep the reference on the matching moment: small drift is corrected by nudging its speed, big drift by seeking.
+function cmpSync(hard) {
+  const U = $('#cmpU'), Rv = $('#cmpR'), al = current.result.align;
+  const rt = Math.max(0, mapTime(al, U.currentTime));
+  if (cmp.mode !== 'side') return rt;
+  if (hard || U.paused) { if (Math.abs(Rv.currentTime - rt) > 0.04) Rv.currentTime = rt; Rv.playbackRate = cmp.rate; return rt; }
+  const slope = Math.max(0.25, Math.min(4, (mapTime(al, U.currentTime + 0.5) - rt) / 0.5));
+  const drift = Rv.currentTime - rt;
+  if (Math.abs(drift) > 0.35) Rv.currentTime = rt;
+  else Rv.playbackRate = Math.max(0.25, Math.min(4, cmp.rate * slope * (1 - drift)));
+  if (Rv.paused && !U.paused) Rv.play().catch(() => {});
+  return rt;
+}
+function cmpDraw() {
+  if (!cmp.on) return;
+  const U = $('#cmpU'), Rv = $('#cmpR');
+  const ul = current.ex.lm[uIdx(U.currentTime)];
+  const dur = U.duration || current.ex.dur;
+  $('#cmpSeek').value = Math.round(1000 * U.currentTime / (dur || 1)); $('#cmpT').textContent = mmss(U.currentTime);
+  if (cmp.mode === 'ghost') {
+    const rt = Math.max(0, mapTime(current.result.align, U.currentTime));
+    const rl = cmp.ref.lm[rIdx(rt)];
+    const rAsp = Rv.videoWidth && Rv.videoHeight ? Rv.videoWidth / Rv.videoHeight : U.videoWidth / U.videoHeight;
+    const g = rl && ul ? fitGhost(rl, ul, rAsp, U.videoWidth / U.videoHeight, current.result.mirrored) : null;
+    drawPose($('#cmpUCv'), U, ul, (a, b) => (!boneOn(a, b, current.focus) ? 'rgba(212,162,76,.35)' : '#d4a24c'), g);
+  } else {
+    drawPose($('#cmpUCv'), U, ul, (a, b) => (!boneOn(a, b, current.focus) ? 'rgba(212,162,76,.35)' : '#d4a24c'));
+    drawPose($('#cmpRCv'), Rv, cmp.ref.lm[rIdx(Rv.currentTime)], () => 'rgba(120,200,255,.9)');
+  }
+}
+function cmpLoop() {
+  cancelAnimationFrame(cmp.raf);
+  const step = () => { if (!cmp.on) return; const U = $('#cmpU'); if (!U.paused) cmpSync(false); cmpDraw(); if (!U.paused) cmp.raf = requestAnimationFrame(step); };
+  step();
+}
+$('#cmpSeek').addEventListener('input', e => { const U = $('#cmpU'); U.currentTime = (U.duration || current.ex.dur) * e.target.value / 1000; });
 
 /* ---------- render ---------- */
 function weekStart() { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); d.setHours(0, 0, 0, 0); return d; }
@@ -628,6 +730,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-seek]'); if (!b) return;
   const act = b.dataset.act;
   if (b.dataset.seek != null) { const v = $('#revVid'); v.pause(); v.currentTime = +b.dataset.seek; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  if (b.dataset.cmp) setCmpMode(b.dataset.cmp);
   if (b.dataset.fps) { S.set.fps = +b.dataset.fps; S.set.u = Date.now(); commit(); }
   if (b.dataset.model) { S.set.model = b.dataset.model; S.set.u = Date.now(); commit(); }
   if (b.dataset.delSess) twoTap(b, () => {
@@ -657,13 +760,13 @@ document.addEventListener('click', e => {
     case 'cam-flip': cam.facing = cam.facing === 'user' ? 'environment' : 'user'; camStop(); camStart(); break;
     case 'rec': recToggle(b); break;
     case 'rev-slow': { const v = $('#revVid'); v.playbackRate = v.playbackRate === 1 ? 0.5 : v.playbackRate === 0.5 ? 0.25 : 1; b.textContent = `Speed: ${v.playbackRate}×`; break; }
-    case 'ref-play': (async () => { const blob = await idb.get(current.moveId); if (!blob) return; const rv = $('#refVid'); if (rv.src) URL.revokeObjectURL(rv.src); rv.src = URL.createObjectURL(blob); $('#refStage').classList.remove('hide'); rv.play().catch(() => {}); })(); break;
+    case 'ref-play': (async () => { const blob = (await getRef(current.moveId))?.blob; if (!blob) return; const rv = $('#refVid'); if (rv.src) URL.revokeObjectURL(rv.src); rv.src = URL.createObjectURL(blob); $('#refStage').classList.remove('hide'); rv.play().catch(() => {}); })(); break;
     case 'res-save': {
       const r = current.result, mins = Math.max(1, Math.ceil(current.ex.dur / 60));
       const keep = $('#keepVid').checked, id = uid();
       try { localStorage.setItem('lz-keep', keep ? '1' : '0'); } catch (e) {}
       S.sessions.push({ id, d: today(), move: current.moveId, score: r.overall, kind: r.kind, min: mins, note: $('#resNote').value.trim(), vid: keep || undefined, u: Date.now() });
-      commit(); $('#resCard').classList.add('hide');
+      cmpClose(); commit(); $('#resCard').classList.add('hide');
       if (keep) {
         const { blob, ex, result, moveId } = current;
         navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear saved videos
@@ -673,8 +776,12 @@ document.addEventListener('click', e => {
       } else toast('Saved to your log');
       current = null; break;
     }
-    case 'res-discard': $('#resCard').classList.add('hide'); current = null; break;
-    case 'view-close': $('#resCard').classList.add('hide'); current = null; setTab('home'); break;
+    case 'cmp-open': cmpOpen(); break;
+    case 'cmp-close': cmpClose(); break;
+    case 'cmp-play': { const U = $('#cmpU'); if (U.paused) { if (U.ended || U.currentTime >= (U.duration || 0) - 0.05) U.currentTime = 0.05; cmpSync(true); U.playbackRate = cmp.rate; U.play().catch(() => {}); } else U.pause(); break; }
+    case 'cmp-speed': { cmp.rate = cmp.rate === 1 ? 0.5 : cmp.rate === 0.5 ? 0.25 : 1; $('#cmpU').playbackRate = cmp.rate; b.textContent = `Speed ${cmp.rate}×`; cmpSync(true); break; }
+    case 'res-discard': cmpClose(); $('#resCard').classList.add('hide'); current = null; break;
+    case 'view-close': cmpClose(); $('#resCard').classList.add('hide'); current = null; setTab('home'); break;
     case 'view-delvid': twoTap(b, async () => {
       const id = current.viewing; await clips.del(id).catch(() => {}); localClips.delete(id);
       const se = S.sessions.find(x => x.id === id); if (se) { delete se.vid; se.u = Date.now(); }
