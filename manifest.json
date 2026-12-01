@@ -1,0 +1,10 @@
+{
+  "name": "Lezginators",
+  "short_name": "Lezginators",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0c0b",
+  "theme_color": "#0f0c0b",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

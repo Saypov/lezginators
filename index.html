@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lezginators">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Lezginators</title>
+<style>
+:root{--bg:#0f0c0b;--card:#1b1615;--card2:#241d1b;--line:#3a2f2c;--tx:#f4ece6;--mut:#a99a92;--gold:#d4a24c;--red:#b3202a;--ok:#4caf6a;--warn:#e0a030;--bad:#e0483e;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+header img{width:34px;height:34px;border-radius:9px}
+header h1{font-size:21px;margin:0;letter-spacing:.3px}
+header h1 b{color:var(--gold)}
+#syncDot{margin-left:auto;font-size:12px;color:var(--mut)}
+main{padding:6px 14px;max-width:720px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:10px 0}
+.card h2{font-size:17px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+button,.btn{font:inherit;border:0;border-radius:12px;padding:11px 16px;background:var(--card2);color:var(--tx);border:1px solid var(--line);cursor:pointer}
+button.pri{background:var(--gold);color:#1b1208;border-color:var(--gold);font-weight:600}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
+button:disabled{opacity:.45}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,14,13,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;background:none;border:0;border-radius:0;padding:10px 0 9px;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--gold)}
+.big{font-size:44px;font-weight:700;line-height:1}
+.count{display:flex;align-items:baseline;gap:8px}
+.bar{height:8px;border-radius:5px;background:var(--card2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--gold);border-radius:5px;transition:width .5s}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:70vh;margin:0 auto}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage .cue{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.65);border-radius:10px;padding:8px 10px;font-size:15px;text-align:center}
+.stage .rec{position:absolute;top:10px;left:10px;background:var(--bad);color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;display:none}
+.mirror video,.mirror canvas{transform:scaleX(-1)}
+.score{font-size:52px;font-weight:800;color:var(--gold);line-height:1}
+.feat{margin:8px 0}.feat .row{justify-content:space-between;font-size:14px}
+.tip{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.tip .t{color:var(--gold);font-weight:600;white-space:nowrap;cursor:pointer;text-decoration:underline}
+.list>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.list>div:first-child{border-top:0}
+.tag{font-size:12px;border-radius:7px;padding:2px 7px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.tag.ok{color:var(--ok);border-color:rgba(76,175,106,.4)}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;border:1px solid var(--line)}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-size:14px}
+.seg button.on{background:var(--gold);color:#1b1208;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2c2422;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:50;display:flex;gap:12px;align-items:center;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast button{padding:4px 10px;font-size:14px}
+.prog{margin:12px 0}
+.sure{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
+.hide{display:none!important}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0}
+.chk .p{width:52px;text-align:right;font-weight:700}
+.spark{width:90px;height:28px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<header><img src="icon.png" alt=""><h1><b>Lezgin</b>ators</h1><span id="syncDot">Local only</span></header>
+<main>
+
+<!-- HOME -->
+<section class="view on" id="v-home">
+  <div class="card" id="ballCard"></div>
+  <div class="card">
+    <h2>This week</h2>
+    <div class="row"><div class="grow"><div class="big" id="wkMin">0</div><div class="mut">minutes practised</div></div>
+    <div class="grow"><div class="big" id="wkDays">0</div><div class="mut">days out of 7</div></div></div>
+  </div>
+  <div class="card">
+    <div class="row"><h2 class="grow" style="margin:0">Practice log</h2><button class="sm" data-act="log-open">+ Log practice</button></div>
+    <form id="logForm" class="hide" style="margin-top:8px">
+      <div class="row"><div class="grow"><label>Date</label><input type="date" name="d" required></div><div class="grow"><label>Minutes</label><input type="number" name="min" min="1" max="600" inputmode="numeric" required></div></div>
+      <label>Move</label><select name="move"></select>
+      <label>Note</label><input name="note" placeholder="optional">
+      <div class="row" style="margin-top:10px"><button class="pri" type="submit">Save</button><button type="button" data-act="log-close">Cancel</button></div>
+    </form>
+    <div class="list" id="logList" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<!-- PRACTICE -->
+<section class="view" id="v-practice">
+  <div class="card">
+    <label style="margin-top:0">Move</label>
+    <select id="pMove"></select>
+    <div class="mut" id="pMoveInfo" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="pri grow" data-act="cam-start">● Camera</button>
+      <label class="btn grow" style="margin:0;text-align:center;color:var(--tx);font-size:16px">⇪ Upload clip<input type="file" accept="video/*" id="pFile" hidden></label>
+    </div>
+    <div class="mut" style="margin-top:8px">Film your whole body, head to feet, in good light. Slow-motion (60–120 fps) helps with fast footwork.</div>
+  </div>
+
+  <div class="card hide" id="camCard">
+    <div class="stage mirror" id="camStage"><video id="camVid" playsinline muted></video><canvas id="camCv"></canvas><div class="rec" id="recTag">● REC <span id="recT">0</span>s</div><div class="cue" id="camCue">Loading pose model…</div></div>
+    <div class="row" style="margin-top:10px">
+      <button class="red grow" data-act="rec">● Record</button>
+      <button data-act="cam-flip">⟲ Flip</button>
+      <button data-act="cam-stop">Close</button>
+    </div>
+  </div>
+
+  <div class="card hide" id="anCard">
+    <h2 id="anTitle">Analysing…</h2>
+    <div class="prog"><div class="bar"><i id="anBar" style="width:0"></i></div><div class="mut" id="anMsg" style="margin-top:6px"></div></div>
+  </div>
+
+  <div id="resCard" class="hide">
+    <div class="card">
+      <div class="row"><div class="grow"><div class="mut" id="resKind">Score</div><div class="score" id="resScore">–</div></div><div id="resSide" class="mut" style="text-align:right"></div></div>
+      <div id="resTempo" class="mut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="resTipsCard"><h2>What to fix</h2><div id="resTips"></div></div>
+    <div class="card"><div class="stage" id="revStage"><video id="revVid" playsinline controls muted></video><canvas id="revCv"></canvas></div>
+      <div class="row" style="margin-top:10px"><button class="sm" data-act="rev-slow">0.5× speed</button><button class="sm hide" data-act="ref-play" id="refPlayBtn">▶ Show reference</button></div>
+      <div class="stage hide" id="refStage" style="margin-top:10px"><video id="refVid" playsinline controls muted></video></div>
+    </div>
+    <div class="card" id="resBreak"><h2>Breakdown</h2><div id="resFeats"></div></div>
+    <div class="card"><label style="margin-top:0">Note for this session</label><input id="resNote" placeholder="e.g. tired legs, new shoes"><div class="row" style="margin-top:10px"><button class="pri" data-act="res-save">Save to log</button><button data-act="res-discard">Discard</button></div></div>
+  </div>
+</section>
+
+<!-- MOVES -->
+<section class="view" id="v-moves">
+  <div class="card">
+    <div class="row"><h2 class="grow" style="margin:0">Moves</h2><button class="sm" data-act="move-new">+ New move</button></div>
+    <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
+    <div class="list" id="moveList" style="margin-top:6px"></div>
+    <button class="sm hide" id="starterBtn" data-act="starter" style="margin-top:10px">Add starter moves</button>
+  </div>
+  <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks.</div>
+</section>
+
+<!-- SETTINGS -->
+<section class="view" id="v-settings">
+  <div class="card">
+    <h2>Account</h2>
+    <div id="acctOut">
+      <form id="signForm"><label>Email</label><input type="email" name="email" autocomplete="username" required><label>Password</label><input type="password" name="pw" autocomplete="current-password" required><div class="row" style="margin-top:10px"><button class="pri" type="submit">Sign in</button></div></form>
+      <div class="mut" style="margin-top:8px">Signing in syncs moves and your log across devices. Everything works locally without it.</div>
+    </div>
+    <div id="acctIn" class="hide"><div id="acctEmail"></div><div class="mut" id="acctSync"></div><button style="margin-top:10px" data-act="signout">Sign out</button></div>
+  </div>
+  <div class="card">
+    <h2>Qazaq ball</h2>
+    <label style="margin-top:0">Date</label><input type="date" id="ballDate">
+  </div>
+  <div class="card">
+    <h2>Analysis</h2>
+    <label style="margin-top:0">Frames analysed per second</label>
+    <div class="seg" id="fpsSeg"><button data-fps="10">10 · fast</button><button data-fps="15">15</button><button data-fps="24">24 · detailed</button></div>
+    <label>Pose model</label>
+    <div class="seg" id="modelSeg"><button data-model="lite">Lite · fast</button><button data-model="full">Full · accurate</button></div>
+  </div>
+  <footer>Lezginators · v1.0.0 · Пляши, как горец</footer>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M12 9l7-1M12 9l-4 3 3 1M12 14l-3 7M12 14l3 4-1 3"/></svg>Practice</button>
+  <button data-tab="moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Moves</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
+
+<script type="module">
+import { feats, compare, ruleChecks, tempo, FEATS } from './analysis.js';
+
+const VERSION = '1.0.0';
+const FB = {
+  apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
+  authDomain: "lezginators.firebaseapp.com",
+  projectId: "lezginators",
+  storageBucket: "lezginators.firebasestorage.app",
+  messagingSenderId: "889280646907",
+  appId: "1:889280646907:web:ab831df8b3289403cdea5e"
+};
+const MODELS = {
+  lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+  full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
+};
+const STARTERS = ['Basic step', 'Arms: one out, one bent', 'Toe stand', 'Travelling step', 'Spin', 'Finale pose'];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+/* ---------- state ---------- */
+const LKEY = 'lezginators-state';
+const blank = () => ({ moves: [], sessions: [], del: {}, set: { ball: '', fps: 15, model: 'full', u: 0 } });
+let S = blank();
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(LKEY) || '{}')); S.set = Object.assign(blank().set, S.set); } catch (e) {}
+
+function merge(a, b) {
+  const out = blank();
+  out.del = { ...a.del };
+  for (const [k, v] of Object.entries(b.del || {})) out.del[k] = Math.max(out.del[k] || 0, v);
+  for (const L of ['moves', 'sessions']) {
+    const m = new Map();
+    for (const it of [...(a[L] || []), ...(b[L] || [])]) { const o = m.get(it.id); if (!o || (it.u || 0) > (o.u || 0)) m.set(it.id, it); }
+    out[L] = [...m.values()].filter(it => !(out.del[it.id] >= (it.u || 0)));
+  }
+  out.set = (b.set?.u || 0) > (a.set?.u || 0) ? { ...blank().set, ...b.set } : { ...blank().set, ...a.set };
+  return out;
+}
+let cloudSave = () => {};
+function commit(opts = {}) {
+  localStorage.setItem(LKEY, JSON.stringify(S));
+  if (!opts.noCloud) cloudSave();
+  render();
+}
+
+/* ---------- reference videos (this device only) ---------- */
+const idb = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('lezginators', 1); r.onupgradeneeded = () => r.result.createObjectStore('refs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('refs', mode); const r = fn(t.objectStore('refs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
+})();
+let localRefs = new Set();
+idb.keys().then(k => { localRefs = new Set(k); render(); }).catch(() => {});
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, undo) {
+  $('#toastMsg').textContent = msg;
+  const b = $('#toastBtn'); b.classList.toggle('hide', !undo); b.onclick = () => { undo(); $('#toast').classList.remove('on'); };
+  $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('on'), undo ? 5000 : 2600);
+}
+
+/* ---------- two-tap delete ---------- */
+let armed = null;
+function twoTap(btn, fn) {
+  if (armed === btn) { armed = null; fn(); return; }
+  if (armed) { armed.classList.remove('sure'); armed.textContent = armed.dataset.label; }
+  armed = btn; btn.dataset.label = btn.textContent; btn.classList.add('sure'); btn.textContent = 'Sure?';
+}
+document.addEventListener('pointerdown', e => { if (armed && e.target !== armed) { armed.classList.remove('sure'); armed.textContent = armed.dataset.label; armed = null; } }, true);
+
+/* ---------- pose engine ---------- */
+let poseP = null, poseModel = null;
+async function getPose() {
+  if (window.__POSE_STUB) return window.__POSE_STUB;
+  if (poseP && poseModel === S.set.model) return poseP;
+  poseModel = S.set.model;
+  poseP = (async () => {
+    const { FilesetResolver, PoseLandmarker } = await import('./vendor/mediapipe/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm');
+    const mk = delegate => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MODELS[S.set.model] || MODELS.full, delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    try { return await mk('GPU'); } catch (e) { return await mk('CPU'); }
+  })();
+  poseP.catch(() => { poseP = null; });
+  return poseP;
+}
+let lastTs = 0;
+const nextTs = t => (lastTs = Math.max(lastTs + 1, Math.round(t)));
+
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [27, 29], [28, 30]];
+function drawPose(cv, vid, lm, colorFn) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!lm || !vid.videoWidth) return;
+  const sc = Math.min(cv.width / vid.videoWidth, cv.height / vid.videoHeight), w = vid.videoWidth * sc, h = vid.videoHeight * sc, ox = (cv.width - w) / 2, oy = (cv.height - h) / 2;
+  const P = i => [ox + lm[i].x * w, oy + lm[i].y * h];
+  ctx.lineCap = 'round'; ctx.lineWidth = 4 * dpr;
+  for (const [a, b] of BONES) {
+    if ((lm[a].visibility ?? 1) < 0.5 || (lm[b].visibility ?? 1) < 0.5) continue;
+    ctx.strokeStyle = colorFn ? colorFn(a, b) : '#d4a24c';
+    ctx.beginPath(); ctx.moveTo(...P(a)); ctx.lineTo(...P(b)); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff';
+  for (const i of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { if ((lm[i].visibility ?? 1) < 0.5) continue; const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 3.5 * dpr, 0, 7); ctx.fill(); }
+}
+
+/* ---------- live camera ---------- */
+let cam = { stream: null, facing: 'user', raf: 0, rec: null, chunks: [], recStart: 0 };
+async function camStart() {
+  $('#camCard').classList.remove('hide'); $('#resCard').classList.add('hide');
+  $('#camCue').textContent = 'Starting camera…';
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cam.facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
+  } catch (e) { $('#camCue').textContent = 'Camera blocked. Allow camera access, or upload a clip instead.'; return; }
+  const v = $('#camVid'); v.srcObject = cam.stream; await v.play().catch(() => {});
+  $('#camStage').classList.toggle('mirror', cam.facing === 'user');
+  $('#camCue').textContent = 'Loading pose model…';
+  let pose; try { pose = await getPose(); } catch (e) { $('#camCue').textContent = 'Could not load the pose model. Check your connection.'; return; }
+  $('#camCue').textContent = 'Step back so your whole body is in frame.';
+  const recent = [];
+  const loop = () => {
+    if (!cam.stream) return;
+    if (v.readyState >= 2) {
+      const res = pose.detectForVideo(v, nextTs(performance.now()));
+      const lm = res.landmarks?.[0];
+      drawPose($('#camCv'), v, lm);
+      if (lm) {
+        const f = feats(lm, v.videoWidth / v.videoHeight); recent.push(f); if (recent.length > 20) recent.shift();
+        $('#camCue').textContent = liveCue(recent, lm);
+      } else $('#camCue').textContent = 'No one in frame yet.';
+    }
+    if (cam.rec) $('#recT').textContent = Math.floor((Date.now() - cam.recStart) / 1000);
+    cam.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function liveCue(recent, lm) {
+  const vis = [0, 27, 28].every(i => (lm[i].visibility ?? 0) > 0.5);
+  if (!vis) return 'Step back: head and feet must be in frame.';
+  const rc = ruleChecks(recent);
+  if (rc.error) return 'Hold still a moment…';
+  const bad = rc.checks.filter(c => c.pct !== null && c.pct < 60);
+  return bad.length ? bad[0].hint : 'Looking good — keep going!';
+}
+function camStop() {
+  cancelAnimationFrame(cam.raf);
+  if (cam.rec && cam.rec.state !== 'inactive') cam.rec.stop();
+  cam.stream?.getTracks().forEach(t => t.stop()); cam.stream = null;
+  $('#camCard').classList.add('hide');
+}
+function recToggle(btn) {
+  if (!cam.stream) return;
+  if (cam.rec && cam.rec.state === 'recording') { cam.rec.stop(); return; }
+  const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const mimeType = types.find(t => window.MediaRecorder?.isTypeSupported?.(t));
+  try { cam.rec = new MediaRecorder(cam.stream, mimeType ? { mimeType } : undefined); } catch (e) { toast('Recording is not supported here. Upload a clip instead.'); return; }
+  cam.chunks = [];
+  cam.rec.ondataavailable = e => e.data.size && cam.chunks.push(e.data);
+  cam.rec.onstop = () => {
+    $('#recTag').style.display = 'none'; btn.textContent = '● Record';
+    const blob = new Blob(cam.chunks, { type: cam.rec.mimeType || 'video/mp4' }); cam.rec = null;
+    camStop(); analyseClip(blob, { mode: 'attempt', moveId: $('#pMove').value, mirrored: cam.facing === 'user' });
+  };
+  cam.rec.start(); cam.recStart = Date.now(); $('#recTag').style.display = 'block'; btn.textContent = '■ Stop';
+}
+
+/* ---------- clip analysis ---------- */
+let cancelAn = false;
+async function extract(blob, onProg) {
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  const url = URL.createObjectURL(blob); v.src = url;
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This video format can’t be read in the browser.')); });
+  let dur = v.duration;
+  if (!isFinite(dur)) { v.currentTime = 1e9; await new Promise(r => (v.onseeked = r)); dur = v.duration || v.currentTime; }
+  dur = Math.min(dur, 90);
+  const fps = S.set.fps || 15, n = Math.max(2, Math.floor(dur * fps));
+  const pose = await getPose();
+  const asp = v.videoWidth / v.videoHeight;
+  const out = { f: [], lm: [], ank: [], fps, dur, asp };
+  for (let i = 0; i < n; i++) {
+    if (cancelAn) throw new Error('cancelled');
+    v.currentTime = Math.min(i / fps, dur - 0.001);
+    await new Promise(r => { v.onseeked = r; });
+    const res = pose.detectForVideo(v, nextTs(performance.now()));
+    const lm = res.landmarks?.[0] || null;
+    out.lm.push(lm ? lm.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4), visibility: +(p.visibility ?? 1).toFixed(2) })) : null);
+    out.f.push(lm ? feats(lm, asp) : FEATS.map(() => NaN));
+    out.ank.push(lm ? [lm[27].y, lm[28].y, lm[27].visibility ?? 1, lm[28].visibility ?? 1] : [NaN, NaN, 0, 0]);
+    onProg?.((i + 1) / n);
+  }
+  URL.revokeObjectURL(url);
+  return out;
+}
+const packF = f => f.map(r => r.map(x => (Number.isNaN(x) ? null : Math.round(x * 10) / 10)));
+const unpackF = f => f.map(r => r.map(x => (x === null ? NaN : x)));
+
+let current = null; // { blob, ex, result, moveId, kind }
+async function analyseClip(blob, { mode, moveId }) {
+  cancelAn = false;
+  $('#anCard').classList.remove('hide'); $('#resCard').classList.add('hide');
+  $('#anTitle').textContent = mode === 'ref' ? 'Saving reference…' : 'Analysing…';
+  $('#anMsg').textContent = 'Loading pose model…'; $('#anBar').style.width = '0';
+  let ex;
+  try {
+    ex = await extract(blob, p => { $('#anBar').style.width = (p * 100).toFixed(1) + '%'; $('#anMsg').textContent = `Reading your moves… ${Math.round(p * 100)}%`; });
+  } catch (e) { $('#anCard').classList.add('hide'); if (e.message !== 'cancelled') toast(e.message || 'Could not analyse that clip.'); return; }
+  $('#anCard').classList.add('hide');
+  const seen = ex.f.filter(f => f.filter(x => !Number.isNaN(x)).length >= 4).length;
+  if (seen < 3) { toast('No full body found. Film head to feet with good light.'); return; }
+
+  if (mode === 'ref') {
+    const m = S.moves.find(x => x.id === moveId); if (!m) return;
+    m.ref = { f: JSON.stringify(packF(ex.f)), fps: ex.fps, dur: +ex.dur.toFixed(1), spm: tempo(ex.ank, ex.fps) || 0, at: today() }; m.u = Date.now();
+    try { await idb.put(moveId, blob); localRefs.add(moveId); } catch (e) {}
+    commit(); toast(`Reference saved for “${m.name}”`); return;
+  }
+  const m = S.moves.find(x => x.id === moveId);
+  let result;
+  if (m?.ref) result = { kind: 'ref', ...compare({ f: ex.f, fps: ex.fps }, { f: unpackF(JSON.parse(m.ref.f)), fps: m.ref.fps }) };
+  else result = { kind: 'rules', ...ruleChecks(ex.f) };
+  if (result.error) { toast(result.error); return; }
+  result.spm = tempo(ex.ank, ex.fps);
+  if (result.kind === 'ref') {
+    // Clip lengths differ with trimming, so compare foot-lift rates instead of durations.
+    result.tempo = null;
+    if (m.ref.spm && result.spm) {
+      const q = result.spm / m.ref.spm;
+      result.tempo = q < 0.87 ? `Footwork about ${Math.round((1 - q) * 100)}% slower than the reference (${result.spm} vs ${m.ref.spm} lifts/min).`
+        : q > 1.15 ? `Footwork about ${Math.round((q - 1) * 100)}% faster than the reference (${result.spm} vs ${m.ref.spm} lifts/min).`
+        : 'Footwork tempo matches the reference.';
+    }
+  }
+  current = { blob, ex, result, moveId: m ? m.id : '' };
+  showResult();
+}
+
+function scoreColor(s) { return s >= 80 ? 'var(--ok)' : s >= 60 ? 'var(--warn)' : 'var(--bad)'; }
+function showResult() {
+  const { result: r, ex } = current;
+  const m = S.moves.find(x => x.id === current.moveId);
+  $('#resCard').classList.remove('hide');
+  $('#resKind').textContent = r.kind === 'ref' ? `Match with reference · ${m?.name || ''}` : `Posture score · ${m?.name || 'Free practice'}`;
+  $('#resScore').textContent = r.overall; $('#resScore').style.color = scoreColor(r.overall);
+  $('#resSide').innerHTML = r.kind === 'ref' && r.mirrored ? 'You danced it<br>mirrored (other side)' : '';
+  $('#resTempo').textContent = [r.spm ? `≈ ${r.spm} foot lifts/min` : '', r.tempo || ''].filter(Boolean).join(' · ');
+  // tips
+  let tips = [];
+  if (r.kind === 'ref') tips = r.tips.map(t => ({ t: t.t, text: t.text }));
+  else tips = r.checks.filter(c => c.pct !== null && c.pct < 75).sort((a, b) => a.pct - b.pct).map(c => ({ text: `${c.n}: ${c.pct}% of the time. ${c.hint}` }));
+  $('#resTipsCard').classList.toggle('hide', false);
+  $('#resTips').innerHTML = tips.length ? tips.map(t => `<div class="tip">${t.t != null ? `<span class="t" data-seek="${t.t}">${mmss(t.t)}</span>` : '<span class="t" style="text-decoration:none">•</span>'}<span>${esc(t.text)}</span></div>`).join('') : '<div class="mut">Nothing major — great work. Keep drilling for consistency.</div>';
+  // breakdown
+  if (r.kind === 'ref') {
+    $('#resFeats').innerHTML = r.per.map(p => p.score === null ? `<div class="feat"><div class="row"><span>${p.n}</span><span class="mut">not visible</span></div></div>` : `<div class="feat"><div class="row"><span>${p.n}</span><span>${p.score}</span></div><div class="bar"><i style="width:${p.score}%;background:${scoreColor(p.score)}"></i></div></div>`).join('');
+  } else {
+    $('#resFeats').innerHTML = r.checks.map(c => `<div class="chk"><div class="grow"><div>${c.n}</div><div class="mut" style="font-size:13px">${esc(c.hint)}</div></div><div class="p" style="color:${c.pct === null ? 'var(--mut)' : scoreColor(c.pct)}">${c.pct === null ? '–' : c.pct + '%'}</div></div>`).join('') + '<div class="mut" style="font-size:13px;margin-top:6px">Add a reference clip to this move for a frame-by-frame comparison.</div>';
+  }
+  // review player with skeleton
+  const v = $('#revVid'); if (v.src) URL.revokeObjectURL(v.src);
+  v.src = URL.createObjectURL(current.blob); v.playbackRate = 1;
+  const worstT = new Set((r.kind === 'ref' ? r.tips : []).map(t => Math.round(t.t * ex.fps)));
+  const draw = () => {
+    const i = Math.min(ex.lm.length - 1, Math.max(0, Math.round(v.currentTime * ex.fps)));
+    drawPose($('#revCv'), v, ex.lm[i], worstT.has(i) ? () => '#e0483e' : null);
+    if (!v.paused && !v.ended) requestAnimationFrame(draw);
+  };
+  v.onplay = draw; v.onseeked = draw; v.onloadeddata = draw;
+  $('#refStage').classList.add('hide');
+  $('#refPlayBtn').classList.toggle('hide', !(m && localRefs.has(m.id)));
+  $('#resNote').value = '';
+  setTimeout(() => $('#resCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
+
+/* ---------- render ---------- */
+function weekStart() { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); d.setHours(0, 0, 0, 0); return d; }
+function spark(vals) {
+  if (vals.length < 2) return '';
+  const w = 90, h = 28, xs = vals.map((_, i) => i * w / (vals.length - 1)), ys = vals.map(v => h - 3 - (v / 100) * (h - 6));
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="#d4a24c" stroke-width="2" points="${xs.map((x, i) => x.toFixed(1) + ',' + ys[i].toFixed(1)).join(' ')}"/></svg>`;
+}
+function render() {
+  // ball countdown
+  const bc = $('#ballCard');
+  if (S.set.ball) {
+    const days = Math.ceil((new Date(S.set.ball + 'T00:00') - new Date(today() + 'T00:00')) / 864e5);
+    bc.innerHTML = days > 0 ? `<div class="mut">Qazaq ball in</div><div class="count"><span class="big" style="color:var(--gold)">${days}</span><span>day${days === 1 ? '' : 's'}</span></div><div class="mut" style="margin-top:4px">${new Date(S.set.ball + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>`
+      : days === 0 ? `<div class="big" style="color:var(--gold)">Today!</div><div class="mut">It's the Qazaq ball. Go show them. 🔥</div>` : `<div class="mut">The ball was ${-days} day${days === -1 ? '' : 's'} ago. Set a new goal in Settings.</div>`;
+  } else bc.innerHTML = `<div class="row"><div class="grow"><b>When is the Qazaq ball?</b><div class="mut">Set the date for a countdown.</div></div><input type="date" id="ballQuick" style="width:auto"></div>`;
+  // week
+  const ws = weekStart().getTime();
+  const wk = S.sessions.filter(s => new Date(s.d + 'T12:00').getTime() >= ws);
+  $('#wkMin').textContent = wk.reduce((a, s) => a + (+s.min || 0), 0);
+  $('#wkDays').textContent = new Set(wk.map(s => s.d)).size;
+  // log
+  const ss = [...S.sessions].sort((a, b) => (b.d + b.u).localeCompare(a.d + a.u));
+  const mv = id => S.moves.find(m => m.id === id);
+  $('#logList').innerHTML = ss.length ? ss.slice(0, 30).map(s => `<div><div class="grow"><div>${esc(mv(s.move)?.name || 'Free practice')}${s.score != null ? ` · <b style="color:${scoreColor(s.score)}">${s.score}</b><span class="mut">${s.kind === 'ref' ? ' match' : ' posture'}</span>` : ''}</div><div class="mut">${new Date(s.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${s.min ? ` · ${s.min} min` : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><button class="sm" data-del-sess="${s.id}">✕</button></div>`).join('') : '<div class="mut">No practice logged yet.</div>';
+  // move selects
+  const opts = `<option value="">Free practice (posture checks)</option>` + S.moves.map(m => `<option value="${m.id}">${esc(m.name)}${m.ref ? ' ✓' : ''}</option>`).join('');
+  for (const sel of [$('#pMove'), $('#logForm [name=move]')]) { const v = sel.value; sel.innerHTML = opts; if ([...sel.options].some(o => o.value === v)) sel.value = v; }
+  const pm = mv($('#pMove').value);
+  $('#pMoveInfo').innerHTML = !pm ? 'No reference: you get posture checks (upright torso, head up, arm height, classic arm shape).' : pm.ref ? `Compared to the reference clip (${pm.ref.dur}s).` : `No reference clip yet. Add one in Moves for a full comparison.`;
+  // moves
+  $('#moveList').innerHTML = S.moves.length ? S.moves.map(m => {
+    const sc = S.sessions.filter(s => s.move === m.id && s.score != null).sort((a, b) => (a.d + a.u).localeCompare(b.d + b.u)).map(s => s.score);
+    return `<div><div class="grow"><div>${esc(m.name)}</div><div class="row" style="margin-top:4px">${m.ref ? `<span class="tag ok">reference ✓ ${m.ref.dur}s${localRefs.has(m.id) ? '' : ' · video on other device'}</span>` : '<span class="tag">no reference</span>'}${sc.length ? `<span class="tag">best ${Math.max(...sc)}</span>` : ''}</div></div>${spark(sc.slice(-12))}
+      <label class="btn sm" style="margin:0;font-size:14px;color:var(--tx);padding:7px 11px">${m.ref ? 'Replace' : '+ Reference'}<input type="file" accept="video/*" data-ref="${m.id}" hidden></label><button class="sm" data-del-move="${m.id}">✕</button></div>`;
+  }).join('') : '<div class="mut">No moves yet.</div>';
+  $('#starterBtn').classList.toggle('hide', S.moves.length > 0);
+  // settings
+  $('#ballDate').value = S.set.ball || '';
+  $$('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === +S.set.fps));
+  $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.set.model));
+}
+
+/* ---------- events ---------- */
+function setTab(t) {
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  if (t !== 'practice' && cam.stream && !cam.rec) camStop();
+  scrollTo(0, 0);
+}
+$$('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+function setBall(v) { S.set.ball = v; S.set.u = Date.now(); commit(); }
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'ballQuick' || t.id === 'ballDate') setBall(t.value);
+  if (t.id === 'pMove') render();
+  if (t.id === 'pFile' && t.files[0]) { const f = t.files[0]; t.value = ''; analyseClip(f, { mode: 'attempt', moveId: $('#pMove').value }); }
+  if (t.dataset.ref && t.files[0]) { const f = t.files[0], id = t.dataset.ref; t.value = ''; setTab('practice'); analyseClip(f, { mode: 'ref', moveId: id }); }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-seek]'); if (!b) return;
+  const act = b.dataset.act;
+  if (b.dataset.seek != null) { const v = $('#revVid'); v.pause(); v.currentTime = +b.dataset.seek; v.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  if (b.dataset.fps) { S.set.fps = +b.dataset.fps; S.set.u = Date.now(); commit(); }
+  if (b.dataset.model) { S.set.model = b.dataset.model; S.set.u = Date.now(); commit(); }
+  if (b.dataset.delSess) twoTap(b, () => {
+    const it = S.sessions.find(s => s.id === b.dataset.delSess); if (!it) return;
+    S.sessions = S.sessions.filter(s => s.id !== it.id); S.del[it.id] = Date.now(); commit();
+    toast('Entry deleted', () => { delete S.del[it.id]; it.u = Date.now(); S.sessions.push(it); commit(); });
+  });
+  if (b.dataset.delMove) twoTap(b, () => {
+    const it = S.moves.find(m => m.id === b.dataset.delMove); if (!it) return;
+    S.moves = S.moves.filter(m => m.id !== it.id); S.del[it.id] = Date.now(); commit();
+    toast(`“${it.name}” deleted`, () => { delete S.del[it.id]; it.u = Date.now(); S.moves.push(it); commit(); });
+  });
+  switch (act) {
+    case 'log-open': { const f = $('#logForm'); f.classList.remove('hide'); f.d.value = today(); f.d.max = today(); f.min.value = ''; f.note.value = ''; break; }
+    case 'log-close': $('#logForm').classList.add('hide'); break;
+    case 'move-new': $('#moveForm').classList.remove('hide'); $('#moveForm').name.focus(); break;
+    case 'move-cancel': $('#moveForm').classList.add('hide'); break;
+    case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, u: Date.now() }))); commit(); break;
+    case 'cam-start': camStart(); break;
+    case 'cam-stop': camStop(); break;
+    case 'cam-flip': cam.facing = cam.facing === 'user' ? 'environment' : 'user'; camStop(); camStart(); break;
+    case 'rec': recToggle(b); break;
+    case 'rev-slow': { const v = $('#revVid'); v.playbackRate = v.playbackRate === 1 ? 0.5 : v.playbackRate === 0.5 ? 0.25 : 1; b.textContent = `Speed: ${v.playbackRate}×`; break; }
+    case 'ref-play': (async () => { const blob = await idb.get(current.moveId); if (!blob) return; const rv = $('#refVid'); if (rv.src) URL.revokeObjectURL(rv.src); rv.src = URL.createObjectURL(blob); $('#refStage').classList.remove('hide'); rv.play().catch(() => {}); })(); break;
+    case 'res-save': {
+      const r = current.result, mins = Math.max(1, Math.round(current.ex.dur / 60));
+      S.sessions.push({ id: uid(), d: today(), move: current.moveId, score: r.overall, kind: r.kind, min: mins, note: $('#resNote').value.trim(), u: Date.now() });
+      commit(); $('#resCard').classList.add('hide'); toast('Saved to your log'); break;
+    }
+    case 'res-discard': $('#resCard').classList.add('hide'); current = null; break;
+    case 'signout': window.__fb?.auth().signOut(); break;
+  }
+});
+$('#logForm').onsubmit = e => {
+  e.preventDefault(); const f = e.target;
+  S.sessions.push({ id: uid(), d: f.d.value, move: f.move.value, min: +f.min.value, note: f.note.value.trim(), u: Date.now() });
+  f.classList.add('hide'); commit(); toast('Practice logged');
+};
+$('#moveForm').onsubmit = e => {
+  e.preventDefault(); const name = e.target.name.value.trim(); if (!name) return;
+  S.moves.push({ id: uid(), name, u: Date.now() }); e.target.reset(); e.target.classList.add('hide'); commit();
+};
+
+/* ---------- Firebase sync ---------- */
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+(async () => {
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(base + 'firebase-app-compat.js');
+    await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
+  } catch (e) { $('#syncDot').textContent = 'Offline'; return; }
+  const fb = window.firebase; fb.initializeApp(FB); window.__fb = fb;
+  const auth = fb.auth(), db = fb.firestore();
+  let ref = null, unsub = null, timer = null, lastCloud = '';
+  const push = async () => {
+    if (!ref) return;
+    const s = JSON.stringify(S); if (s === lastCloud) return;
+    try { await ref.set({ s, t: Date.now(), v: VERSION }); lastCloud = s; $('#acctSync').textContent = 'Synced ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); $('#syncDot').textContent = 'Synced'; }
+    catch (e) { $('#syncDot').textContent = 'Sync error'; $('#acctSync').textContent = 'Sync failed: ' + (e.code || e.message); }
+  };
+  cloudSave = () => { clearTimeout(timer); timer = setTimeout(push, 1200); };
+  $('#signForm').onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    try { await auth.signInWithEmailAndPassword(f.email.value.trim(), f.pw.value); f.reset(); }
+    catch (err) { toast(err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' ? 'Wrong email or password' : 'Sign-in failed: ' + (err.code || err.message)); }
+  };
+  auth.onAuthStateChanged(u => {
+    unsub?.(); unsub = null; ref = null;
+    $('#acctOut').classList.toggle('hide', !!u); $('#acctIn').classList.toggle('hide', !u);
+    if (!u) { $('#syncDot').textContent = 'Local only'; return; }
+    $('#acctEmail').textContent = u.email; $('#syncDot').textContent = 'Syncing…';
+    ref = db.doc(`users/${u.uid}/app/state`);
+    unsub = ref.onSnapshot(snap => {
+      const d = snap.data();
+      if (d?.s) { lastCloud = d.s; try { S = merge(S, JSON.parse(d.s)); } catch (e) {} }
+      localStorage.setItem(LKEY, JSON.stringify(S)); render();
+      if (JSON.stringify(S) !== lastCloud) push(); else { $('#syncDot').textContent = 'Synced'; $('#acctSync').textContent = 'Up to date'; }
+    }, err => { $('#syncDot').textContent = 'Sync error'; $('#acctSync').textContent = 'Sync failed: ' + (err.code || err.message); });
+  });
+})();
+
+render();
+window.__app = { get S() { return S; }, merge, analyseClip, compare };
+</script>
+</body>
+</html>
