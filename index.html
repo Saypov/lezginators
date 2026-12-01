@@ -15,6 +15,9 @@
 :root{--bg:#0f0c0b;--card:#1b1615;--card2:#241d1b;--line:#3a2f2c;--tx:#f4ece6;--mut:#a99a92;--gold:#d4a24c;--red:#b3202a;--ok:#4caf6a;--warn:#e0a030;--bad:#e0483e;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+/* iOS home-screen apps with a translucent status bar size the layout viewport short by the status bar height when the page is shorter than the screen, so the fixed nav floats up. Keeping the page at least screen height + status bar avoids it. */
+html{min-height:calc(100% + env(safe-area-inset-top))}
+body{min-height:100vh}
 body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
 header img{width:34px;height:34px;border-radius:9px}
@@ -34,7 +37,8 @@ button.pri{background:var(--gold);color:#1b1208;border-color:var(--gold);font-we
 button.red{background:var(--red);border-color:var(--red);color:#fff}
 button.sm{padding:7px 11px;font-size:14px;border-radius:10px}
 button:disabled{opacity:.45}
-input,select,textarea{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input,select,textarea{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:44px;font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a99a92' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,14,13,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
 nav button{flex:1;background:none;border:0;border-radius:0;padding:10px 0 9px;color:var(--mut);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -170,7 +174,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
     <label>Pose model</label>
     <div class="seg" id="modelSeg"><button data-model="lite">Lite · fast</button><button data-model="full">Full · accurate</button></div>
   </div>
-  <footer>Lezginators · v1.0.0 · Пляши, как горец</footer>
+  <footer>Lezginators · v1.0.1 · Пляши, как горец</footer>
 </section>
 </main>
 
@@ -185,7 +189,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <script type="module">
 import { feats, compare, ruleChecks, tempo, FEATS } from './analysis.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
