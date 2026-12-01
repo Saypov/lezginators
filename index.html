@@ -73,6 +73,14 @@ nav button.on{color:var(--gold)}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0}
 .chk .p{width:52px;text-align:right;font-weight:700}
 .spark{width:90px;height:28px}
+.chead{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;text-align:left;color:var(--tx)}
+.chead h2{margin:0}.ccount{color:var(--mut);font-size:14px;opacity:0;transition:opacity .25s}
+.chev{width:18px;height:18px;color:var(--mut);transition:transform .3s ease}
+.cbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease,opacity .3s ease}
+.cbody>div{overflow:hidden;min-height:0}
+.coll.shut .cbody{grid-template-rows:0fr;opacity:0}
+.coll.shut .chev{transform:rotate(-90deg)}
+.coll.shut .ccount{opacity:1}
 .tl{display:flex;gap:2px;height:22px;border-radius:7px;overflow:hidden}.tl i{display:block;cursor:pointer;min-width:3px}
 .fedit{background:var(--card2);border-radius:12px;padding:12px;margin:2px 0 10px}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.parts label{display:flex;gap:8px;align-items:center;margin:0;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px}.parts input{width:18px;height:18px;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold)}
@@ -150,17 +158,21 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 
 <!-- MOVES -->
 <section class="view" id="v-moves">
-  <div class="card">
-    <div class="row"><h2 class="grow" style="margin:0">Moves</h2><button class="sm" data-act="move-new">+ New move</button></div>
+  <div class="card coll" id="cMoves">
+    <div class="row"><button class="chead grow" data-act="coll" data-c="cMoves"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg><h2>Moves</h2><span class="ccount" id="nMoves"></span></button><button class="sm" data-act="move-new">+ New move</button></div>
+    <div class="cbody"><div>
     <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step"><label>Focus</label><select name="focus"><option value="">Guess from the name</option><option value="all">Whole body</option><option value="legs">Legs &amp; feet</option><option value="arms">Arms</option><option value="custom">Custom (choose after adding)</option></select><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
     <div class="list" id="moveList" style="margin-top:6px"></div>
     <button class="sm hide" id="starterBtn" data-act="starter" style="margin-top:10px">Add starter moves</button>
+    </div></div>
   </div>
-  <div class="card">
-    <div class="row"><h2 class="grow" style="margin:0">Dances</h2><button class="sm" data-act="dance-new">+ New dance</button></div>
+  <div class="card coll" id="cDances">
+    <div class="row"><button class="chead grow" data-act="coll" data-c="cDances"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg><h2>Dances</h2><span class="ccount" id="nDances"></span></button><button class="sm" data-act="dance-new">+ New dance</button></div>
+    <div class="cbody"><div>
     <form id="danceForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Qazaq ball lezginka"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="dance-cancel">Cancel</button></div></form>
     <div class="list" id="danceList" style="margin-top:6px"></div>
     <div class="mut" style="font-size:14px;margin-top:8px">Upload a whole performance (up to 5 min) as the reference. Your attempt can be the full dance or just a section: it finds where it fits and shows a timeline of how each part went.</div>
+    </div></div>
   </div>
   <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks. Tap ◎ on a move to choose which body parts are scored. Whole dances go in <b style="color:var(--tx)">Dances</b> below.</div>
 </section>
@@ -199,9 +211,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.0'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.1'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -553,11 +565,18 @@ function render() {
   $('#moveList').innerHTML = mvs.length ? mvs.map(rowOf).join('') : '<div class="mut">No moves yet.</div>';
   $('#danceList').innerHTML = dns.length ? dns.map(rowOf).join('') : '<div class="mut">No dances yet.</div>';
   $('#starterBtn').classList.toggle('hide', mvs.length > 0);
+  $('#nMoves').textContent = `(${mvs.length})`; $('#nDances').textContent = `(${dns.length})`;
   // settings
   $('#ballDate').value = S.set.ball || '';
   $$('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === +S.set.fps));
   $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.set.model));
 }
+
+/* ---------- collapsible Moves / Dances (remembered on this device) ---------- */
+const CKEY = 'lezginators-collapsed';
+function saveColl() { try { localStorage.setItem(CKEY, JSON.stringify($$('.coll.shut').map(c => c.id))); } catch (e) {} }
+function openColl(id) { const c = $('#' + id); if (c.classList.contains('shut')) { c.classList.remove('shut'); saveColl(); } }
+try { for (const id of JSON.parse(localStorage.getItem(CKEY) || '[]')) $('#' + id)?.classList.add('shut'); } catch (e) {}
 
 /* ---------- events ---------- */
 function setTab(t) {
@@ -597,10 +616,11 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'log-open': { const f = $('#logForm'); f.classList.remove('hide'); f.d.value = today(); f.d.max = today(); f.min.value = ''; f.note.value = ''; break; }
     case 'log-close': $('#logForm').classList.add('hide'); break;
-    case 'move-new': $('#moveForm').classList.remove('hide'); $('#moveForm').name.focus(); break;
+    case 'coll': { const c = $('#' + b.dataset.c); c.classList.toggle('shut'); saveColl(); break; }
+    case 'move-new': openColl('cMoves'); $('#moveForm').classList.remove('hide'); $('#moveForm').name.focus(); break;
     case 'move-cancel': $('#moveForm').classList.add('hide'); break;
     case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, kind: 'move', focus: guessFocus(n), u: Date.now() }))); commit(); break;
-    case 'dance-new': $('#danceForm').classList.remove('hide'); $('#danceForm').name.focus(); break;
+    case 'dance-new': openColl('cDances'); $('#danceForm').classList.remove('hide'); $('#danceForm').name.focus(); break;
     case 'dance-cancel': $('#danceForm').classList.add('hide'); break;
     case 'move-open': openMove = openMove === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'focus': { const m = S.moves.find(x => x.id === b.dataset.id); if (!m) break; m.focus = b.dataset.f; if (m.focus === 'custom' && !m.parts?.length) m.parts = [...(PRESETS.all.g)]; m.u = Date.now(); commit(); break; }
