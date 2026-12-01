@@ -107,7 +107,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <!-- PRACTICE -->
 <section class="view" id="v-practice">
   <div class="card">
-    <label style="margin-top:0">Move</label>
+    <label style="margin-top:0">Move or dance</label>
     <select id="pMove"></select>
     <div class="mut" id="pMoveInfo" style="margin-top:6px"></div>
     <div class="row" style="margin-top:12px">
@@ -152,11 +152,17 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <section class="view" id="v-moves">
   <div class="card">
     <div class="row"><h2 class="grow" style="margin:0">Moves</h2><button class="sm" data-act="move-new">+ New move</button></div>
-    <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step or Full dance"><label>Focus</label><select name="focus"><option value="">Guess from the name</option><option value="all">Whole body</option><option value="legs">Legs &amp; feet</option><option value="arms">Arms</option><option value="custom">Custom (choose after adding)</option></select><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
+    <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step"><label>Focus</label><select name="focus"><option value="">Guess from the name</option><option value="all">Whole body</option><option value="legs">Legs &amp; feet</option><option value="arms">Arms</option><option value="custom">Custom (choose after adding)</option></select><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
     <div class="list" id="moveList" style="margin-top:6px"></div>
     <button class="sm hide" id="starterBtn" data-act="starter" style="margin-top:10px">Add starter moves</button>
   </div>
-  <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks. Tap ◎ on a move to choose which body parts are scored. For a <b style="color:var(--tx)">full dance</b>, upload the whole performance as the reference.</div>
+  <div class="card">
+    <div class="row"><h2 class="grow" style="margin:0">Dances</h2><button class="sm" data-act="dance-new">+ New dance</button></div>
+    <form id="danceForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Qazaq ball lezginka"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="dance-cancel">Cancel</button></div></form>
+    <div class="list" id="danceList" style="margin-top:6px"></div>
+    <div class="mut" style="font-size:14px;margin-top:8px">Upload a whole performance (up to 5 min) as the reference. Your attempt can be the full dance or just a section: it finds where it fits and shows a timeline of how each part went.</div>
+  </div>
+  <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks. Tap ◎ on a move to choose which body parts are scored. Whole dances go in <b style="color:var(--tx)">Dances</b> below.</div>
 </section>
 
 <!-- SETTINGS -->
@@ -193,9 +199,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.1.0'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.0'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -208,7 +214,8 @@ const MODELS = {
   lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
   full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
 };
-const STARTERS = ['Basic step', 'Arms: one out, one bent', 'Toe stand', 'Travelling step', 'Spin', 'Finale pose', 'Full dance'];
+const STARTERS = ['Basic step', 'Arms: one out, one bent', 'Toe stand', 'Travelling step', 'Spin', 'Finale pose'];
+const isDance = m => m.kind === 'dance';
 const MAX_SEC = 300, MAX_FRAMES = 2400;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -222,7 +229,14 @@ const blank = () => ({ moves: [], sessions: [], del: {}, set: { ball: '', fps: 1
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(LKEY) || '{}')); S.set = Object.assign(blank().set, S.set); } catch (e) {}
 // v1.1: every move gets a focus (guessed from its name for older moves).
-function migrate() { let ch = false; for (const m of S.moves) if (!m.focus) { m.focus = guessFocus(m.name); m.u = Date.now(); ch = true; } return ch; }
+function migrate() {
+  let ch = false;
+  for (const m of S.moves) {
+    if (!m.focus) { m.focus = guessFocus(m.name); m.u = Date.now(); ch = true; }
+    if (!m.kind) { m.kind = /\b(full|whole)\s+dance\b|^dance\b/i.test(m.name) ? 'dance' : 'move'; if (m.kind === 'dance') m.focus = 'all'; m.u = Date.now(); ch = true; }
+  }
+  return ch;
+}
 migrate();
 
 function merge(a, b) {
@@ -521,20 +535,24 @@ function render() {
   const mv = id => S.moves.find(m => m.id === id);
   $('#logList').innerHTML = ss.length ? ss.slice(0, 30).map(s => `<div><div class="grow"><div>${esc(mv(s.move)?.name || 'Free practice')}${s.score != null ? ` · <b style="color:${scoreColor(s.score)}">${s.score}</b><span class="mut">${s.kind === 'ref' ? ' match' : ' posture'}</span>` : ''}</div><div class="mut">${new Date(s.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${s.min ? ` · ${s.min} min` : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><button class="sm" data-del-sess="${s.id}">✕</button></div>`).join('') : '<div class="mut">No practice logged yet.</div>';
   // move selects
-  const opts = `<option value="">Free practice (posture checks)</option>` + S.moves.map(m => `<option value="${m.id}">${esc(m.name)}${m.ref ? ' ✓' : ''}</option>`).join('');
+  const optOf = m => `<option value="${m.id}">${esc(m.name)}${m.ref ? ' ✓' : ''}</option>`;
+  const mvs = S.moves.filter(m => !isDance(m)), dns = S.moves.filter(isDance);
+  const opts = `<option value="">Free practice (posture checks)</option>` + (mvs.length ? `<optgroup label="Moves">${mvs.map(optOf).join('')}</optgroup>` : '') + (dns.length ? `<optgroup label="Dances">${dns.map(optOf).join('')}</optgroup>` : '');
   for (const sel of [$('#pMove'), $('#logForm [name=move]')]) { const v = sel.value; sel.innerHTML = opts; if ([...sel.options].some(o => o.value === v)) sel.value = v; }
   const pm = mv($('#pMove').value);
   const pf = pm ? (pm.focus === 'custom' ? 'custom parts' : (PRESETS[pm.focus] || PRESETS.all).n.toLowerCase()) : '';
-  $('#pMoveInfo').innerHTML = !pm ? 'No reference: you get posture checks (upright torso, head up, arm height, classic arm shape).' : pm.ref ? `Compared to the reference clip (${mmss(pm.ref.dur)}) · scoring ${pf}.` : `No reference clip yet, so posture checks only · scoring ${pf}. Add a reference in Moves for a full comparison.`;
+  $('#pMoveInfo').innerHTML = !pm ? 'No reference: you get posture checks (upright torso, head up, arm height, classic arm shape).' : pm.ref ? `Compared to the reference clip (${mmss(pm.ref.dur)}) · scoring ${pf}.` : `No reference clip yet, so posture checks only · scoring ${pf}. Add a reference in the Moves tab for a full comparison.`;
   // moves
-  $('#moveList').innerHTML = S.moves.length ? S.moves.map(m => {
+  const rowOf = m => {
     const sc = S.sessions.filter(s => s.move === m.id && s.score != null).sort((a, b) => (a.d + a.u).localeCompare(b.d + b.u)).map(s => s.score);
     const fN = m.focus === 'custom' ? 'Custom: ' + GROUPS.filter(g => (m.parts || []).includes(g.k)).map(g => g.n.toLowerCase()).join(', ') : (PRESETS[m.focus] || PRESETS.all).n;
     const edit = openMove !== m.id ? '' : `<div class="fedit"><div class="mut" style="font-size:13px;margin-bottom:6px">What should be scored for “${esc(m.name)}”?</div><div class="seg">${['all', 'legs', 'arms', 'custom'].map(f => `<button class="${m.focus === f ? 'on' : ''}" data-act="focus" data-id="${m.id}" data-f="${f}">${f === 'custom' ? 'Custom' : PRESETS[f].n}</button>`).join('')}</div>${m.focus === 'custom' ? `<div class="parts">${GROUPS.map(g => `<label><input type="checkbox" data-part="${g.k}" data-id="${m.id}" ${(m.parts || []).includes(g.k) ? 'checked' : ''}>${g.n}</label>`).join('')}</div>` : ''}<div class="mut" style="font-size:13px;margin-top:8px">Other parts are still shown in the breakdown, greyed out, but don’t affect the score.</div></div>`;
-    return `<div><div class="grow"><div>${esc(m.name)}</div><div class="row" style="margin-top:4px"><button class="tag" style="padding:2px 8px;border-radius:7px;font-size:12px" data-act="move-open" data-id="${m.id}">◎ ${esc(fN)}</button>${m.ref ? `<span class="tag ok">reference ✓ ${m.ref.dur}s${localRefs.has(m.id) ? '' : ' · video on other device'}</span>` : '<span class="tag">no reference</span>'}${sc.length ? `<span class="tag">best ${Math.max(...sc)}</span>` : ''}</div></div>${spark(sc.slice(-12))}
+    return `<div><div class="grow"><div>${esc(m.name)}</div><div class="row" style="margin-top:4px"><button class="tag" style="padding:2px 8px;border-radius:7px;font-size:12px" data-act="move-open" data-id="${m.id}">◎ ${esc(fN)}</button>${m.ref ? `<span class="tag ok">reference ✓ ${mmss(m.ref.dur)}${localRefs.has(m.id) ? '' : ' · video on other device'}</span>` : '<span class="tag">no reference</span>'}${sc.length ? `<span class="tag">best ${Math.max(...sc)}</span>` : ''}</div></div>${spark(sc.slice(-12))}
       <label class="btn sm" style="margin:0;font-size:14px;color:var(--tx);padding:7px 11px">${m.ref ? 'Replace' : '+ Reference'}<input type="file" accept="video/*" data-ref="${m.id}" hidden></label><button class="sm" data-del-move="${m.id}">✕</button></div>${edit}`;
-  }).join('') : '<div class="mut">No moves yet.</div>';
-  $('#starterBtn').classList.toggle('hide', S.moves.length > 0);
+  };
+  $('#moveList').innerHTML = mvs.length ? mvs.map(rowOf).join('') : '<div class="mut">No moves yet.</div>';
+  $('#danceList').innerHTML = dns.length ? dns.map(rowOf).join('') : '<div class="mut">No dances yet.</div>';
+  $('#starterBtn').classList.toggle('hide', mvs.length > 0);
   // settings
   $('#ballDate').value = S.set.ball || '';
   $$('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === +S.set.fps));
@@ -581,7 +599,9 @@ document.addEventListener('click', e => {
     case 'log-close': $('#logForm').classList.add('hide'); break;
     case 'move-new': $('#moveForm').classList.remove('hide'); $('#moveForm').name.focus(); break;
     case 'move-cancel': $('#moveForm').classList.add('hide'); break;
-    case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, focus: guessFocus(n), u: Date.now() }))); commit(); break;
+    case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, kind: 'move', focus: guessFocus(n), u: Date.now() }))); commit(); break;
+    case 'dance-new': $('#danceForm').classList.remove('hide'); $('#danceForm').name.focus(); break;
+    case 'dance-cancel': $('#danceForm').classList.add('hide'); break;
     case 'move-open': openMove = openMove === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'focus': { const m = S.moves.find(x => x.id === b.dataset.id); if (!m) break; m.focus = b.dataset.f; if (m.focus === 'custom' && !m.parts?.length) m.parts = [...(PRESETS.all.g)]; m.u = Date.now(); commit(); break; }
     case 'cam-start': camStart(); break;
@@ -607,9 +627,14 @@ $('#logForm').onsubmit = e => {
 $('#moveForm').onsubmit = e => {
   e.preventDefault(); const name = e.target.name.value.trim(); if (!name) return;
   const focus = e.target.focus.value || guessFocus(name), id = uid();
-  S.moves.push({ id, name, focus, u: Date.now() }); e.target.reset(); e.target.classList.add('hide');
+  S.moves.push({ id, name, kind: 'move', focus, u: Date.now() }); e.target.reset(); e.target.classList.add('hide');
   if (focus === 'custom') openMove = id;
   commit();
+};
+
+$('#danceForm').onsubmit = e => {
+  e.preventDefault(); const name = e.target.name.value.trim(); if (!name) return;
+  S.moves.push({ id: uid(), name, kind: 'dance', focus: 'all', u: Date.now() }); e.target.reset(); e.target.classList.add('hide'); commit();
 };
 
 /* ---------- Firebase sync ---------- */
@@ -643,7 +668,7 @@ const loadScript = src => new Promise((res, rej) => { const s = document.createE
     ref = db.doc(`users/${u.uid}/app/state`);
     unsub = ref.onSnapshot(snap => {
       const d = snap.data();
-      if (d?.s) { lastCloud = d.s; try { S = merge(S, JSON.parse(d.s)); } catch (e) {} }
+      if (d?.s) { lastCloud = d.s; try { S = merge(S, JSON.parse(d.s)); migrate(); } catch (e) {} }
       localStorage.setItem(LKEY, JSON.stringify(S)); render();
       if (JSON.stringify(S) !== lastCloud) push(); else { $('#syncDot').textContent = 'Synced'; $('#acctSync').textContent = 'Up to date'; }
     }, err => { $('#syncDot').textContent = 'Sync error'; $('#acctSync').textContent = 'Sync failed: ' + (err.code || err.message); });
