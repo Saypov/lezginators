@@ -50,6 +50,8 @@ nav button.on{color:var(--gold)}
 .bar>i{display:block;height:100%;background:var(--gold);border-radius:5px;transition:width .5s}
 .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:70vh;margin:0 auto}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+/* the skeleton layer must not swallow taps meant for the video's play/seek controls */
+.stage canvas,.stage .cue,.stage .rec{pointer-events:none}
 .stage .cue{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.65);border-radius:10px;padding:8px 10px;font-size:15px;text-align:center}
 .stage .rec{position:absolute;top:10px;left:10px;background:var(--bad);color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;display:none}
 .mirror video,.mirror canvas{transform:scaleX(-1)}
@@ -211,9 +213,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.1'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.2'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -516,6 +518,9 @@ function showResult() {
     if (!v.paused && !v.ended) requestAnimationFrame(draw);
   };
   v.onplay = draw; v.onseeked = draw; v.onloadeddata = draw;
+  // iPhone shows a black box until playback starts; seeking a hair in paints the first frame.
+  v.onloadedmetadata = () => { if (v.currentTime === 0) v.currentTime = 0.05; };
+  v.load();
   $('#refStage').classList.add('hide');
   $('#refPlayBtn').classList.toggle('hide', !(m && localRefs.has(m.id)));
   $('#resNote').value = '';
