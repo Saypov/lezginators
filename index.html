@@ -75,6 +75,7 @@ nav button.on{color:var(--gold)}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0}
 .chk .p{width:52px;text-align:right;font-weight:700}
 .spark{width:90px;height:28px}
+.keep{display:flex!important;gap:10px;align-items:center;margin:12px 0 0!important;font-size:15px!important;color:var(--tx)!important}.keep input{width:20px;height:20px;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold);flex:none}
 .chead{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;text-align:left;color:var(--tx)}
 .chead h2{margin:0}.ccount{color:var(--mut);font-size:14px;opacity:0;transition:opacity .25s}
 .chev{width:18px;height:18px;color:var(--mut);transition:transform .3s ease}
@@ -154,7 +155,10 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
       <div class="stage hide" id="refStage" style="margin-top:10px"><video id="refVid" playsinline controls muted></video></div>
     </div>
     <div class="card" id="resBreak"><h2>Breakdown</h2><div id="resFeats"></div></div>
-    <div class="card"><label style="margin-top:0">Note for this session</label><input id="resNote" placeholder="e.g. tired legs, new shoes"><div class="row" style="margin-top:10px"><button class="pri" data-act="res-save">Save to log</button><button data-act="res-discard">Discard</button></div></div>
+    <div class="card" id="saveCard"><label style="margin-top:0">Note for this session</label><input id="resNote" placeholder="e.g. tired legs, new shoes">
+      <label class="keep"><input type="checkbox" id="keepVid"><span>Keep video<span class="mut" id="keepInfo"> · stored on this device</span></span></label>
+      <div class="row" style="margin-top:10px"><button class="pri" data-act="res-save">Save to log</button><button data-act="res-discard">Discard</button></div></div>
+    <div class="card hide" id="viewCard"><div class="mut" id="viewInfo"></div><div class="row" style="margin-top:10px"><button class="pri" data-act="view-close">Close</button><button data-act="view-delvid">Delete video</button></div></div>
   </div>
 </section>
 
@@ -194,6 +198,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
     <label style="margin-top:0">Date</label><input type="date" id="ballDate">
   </div>
   <div class="card">
+    <h2>Saved videos</h2>
+    <div class="mut" id="clipInfo">None yet. Tick “Keep video” when saving a result.</div>
+    <button class="sm hide" id="clipClear" data-act="clips-clear" style="margin-top:10px">Delete all saved videos</button>
+  </div>
+  <div class="card">
     <h2>Analysis</h2>
     <label style="margin-top:0">Frames analysed per second</label>
     <div class="seg" id="fpsSeg"><button data-fps="10">10 · fast</button><button data-fps="15">15</button><button data-fps="24">24 · detailed</button></div>
@@ -213,9 +222,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.2.2'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.3.0'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.2.2';
+const VERSION = '1.3.0';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -273,14 +282,19 @@ function commit(opts = {}) {
 }
 
 /* ---------- reference videos (this device only) ---------- */
-const idb = (() => {
+const mkStore = (dbName, store) => {
   let dbp;
-  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('lezginators', 1); r.onupgradeneeded = () => r.result.createObjectStore('refs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
-  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('refs', mode); const r = fn(t.objectStore('refs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(dbName, 1); r.onupgradeneeded = () => r.result.createObjectStore(store); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(store, mode); const r = fn(t.objectStore(store)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
-})();
-let localRefs = new Set();
+};
+const idb = mkStore('lezginators', 'refs');          // reference videos, by move id
+const clips = mkStore('lezginators-clips', 'clips'); // kept attempts: {blob, ex, result, size}, by session id
+let localRefs = new Set(), localClips = new Set();
 idb.keys().then(k => { localRefs = new Set(k); render(); }).catch(() => {});
+clips.keys().then(k => { localClips = new Set(k); render(); }).catch(() => {});
+async function clipStats() { let n = 0, b = 0; for (const k of localClips) { const c = await clips.get(k).catch(() => null); if (c) { n++; b += c.size || c.blob?.size || 0; } } return { n, b }; }
+const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
 
 /* ---------- toast ---------- */
 let toastT;
@@ -510,7 +524,7 @@ function showResult() {
   }
   // review player with skeleton
   const v = $('#revVid'); if (v.src) URL.revokeObjectURL(v.src);
-  v.src = URL.createObjectURL(current.blob); v.playbackRate = 1;
+  v.src = URL.createObjectURL(current.blob); v.playbackRate = 1; $('[data-act=rev-slow]').textContent = '0.5× speed';
   const worstT = new Set((r.kind === 'ref' ? r.tips : []).map(t => Math.round(t.t * ex.fps)));
   const draw = () => {
     const i = Math.min(ex.lm.length - 1, Math.max(0, Math.round(v.currentTime * ex.fps)));
@@ -524,6 +538,9 @@ function showResult() {
   $('#refStage').classList.add('hide');
   $('#refPlayBtn').classList.toggle('hide', !(m && localRefs.has(m.id)));
   $('#resNote').value = '';
+  $('#saveCard').classList.toggle('hide', !!current.viewing); $('#viewCard').classList.toggle('hide', !current.viewing);
+  if (current.viewing) { const se = S.sessions.find(x => x.id === current.viewing); $('#viewInfo').textContent = `Saved ${se ? new Date(se.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : ''}${se?.note ? ' · ' + se.note : ''} · video ${fmtMB(current.blob.size)}`; }
+  else { $('#keepVid').checked = localStorage.getItem('lz-keep') === '1'; $('#keepInfo').textContent = ` · ${fmtMB(current.blob.size)}, stored on this device`; }
   setTimeout(() => $('#resCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
 
@@ -550,7 +567,7 @@ function render() {
   // log
   const ss = [...S.sessions].sort((a, b) => (b.d + b.u).localeCompare(a.d + a.u));
   const mv = id => S.moves.find(m => m.id === id);
-  $('#logList').innerHTML = ss.length ? ss.slice(0, 30).map(s => `<div><div class="grow"><div>${esc(mv(s.move)?.name || 'Free practice')}${s.score != null ? ` · <b style="color:${scoreColor(s.score)}">${s.score}</b><span class="mut">${s.kind === 'ref' ? ' match' : ' posture'}</span>` : ''}</div><div class="mut">${new Date(s.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${s.min ? ` · ${s.min} min` : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><button class="sm" data-del-sess="${s.id}">✕</button></div>`).join('') : '<div class="mut">No practice logged yet.</div>';
+  $('#logList').innerHTML = ss.length ? ss.slice(0, 30).map(s => `<div><div class="grow"><div>${esc(mv(s.move)?.name || 'Free practice')}${s.score != null ? ` · <b style="color:${scoreColor(s.score)}">${s.score}</b><span class="mut">${s.kind === 'ref' ? ' match' : ' posture'}</span>` : ''}</div><div class="mut">${new Date(s.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${s.min ? ` · ${s.min} min` : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div>${localClips.has(s.id) ? `<button class="sm" data-act="clip-open" data-id="${s.id}">▶</button>` : s.vid ? '<span class="tag" title="Video kept on another device">▶ other device</span>' : ''}<button class="sm" data-del-sess="${s.id}">✕</button></div>`).join('') : '<div class="mut">No practice logged yet.</div>';
   // move selects
   const optOf = m => `<option value="${m.id}">${esc(m.name)}${m.ref ? ' ✓' : ''}</option>`;
   const mvs = S.moves.filter(m => !isDance(m)), dns = S.moves.filter(isDance);
@@ -575,6 +592,10 @@ function render() {
   $('#ballDate').value = S.set.ball || '';
   $$('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === +S.set.fps));
   $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.set.model));
+  if ($('#v-settings').classList.contains('on')) updClipInfo();
+}
+function updClipInfo() {
+  clipStats().then(({ n, b }) => { $('#clipInfo').textContent = n ? `${n} video${n === 1 ? '' : 's'} · ${fmtMB(b)} on this device. Scores stay in the log if you delete them.` : 'None yet. Tick “Keep video” when saving a result.'; $('#clipClear').classList.toggle('hide', !n); });
 }
 
 /* ---------- collapsible Moves / Dances (remembered on this device) ---------- */
@@ -588,6 +609,7 @@ function setTab(t) {
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   if (t !== 'practice' && cam.stream && !cam.rec) camStop();
+  if (t === 'settings') updClipInfo();
   scrollTo(0, 0);
 }
 $$('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -612,6 +634,7 @@ document.addEventListener('click', e => {
     const it = S.sessions.find(s => s.id === b.dataset.delSess); if (!it) return;
     S.sessions = S.sessions.filter(s => s.id !== it.id); S.del[it.id] = Date.now(); commit();
     toast('Entry deleted', () => { delete S.del[it.id]; it.u = Date.now(); S.sessions.push(it); commit(); });
+    if (localClips.has(it.id)) setTimeout(() => { if (!S.sessions.some(s => s.id === it.id)) { clips.del(it.id).catch(() => {}); localClips.delete(it.id); render(); } }, 6000);
   });
   if (b.dataset.delMove) twoTap(b, () => {
     const it = S.moves.find(m => m.id === b.dataset.delMove); if (!it) return;
@@ -637,10 +660,36 @@ document.addEventListener('click', e => {
     case 'ref-play': (async () => { const blob = await idb.get(current.moveId); if (!blob) return; const rv = $('#refVid'); if (rv.src) URL.revokeObjectURL(rv.src); rv.src = URL.createObjectURL(blob); $('#refStage').classList.remove('hide'); rv.play().catch(() => {}); })(); break;
     case 'res-save': {
       const r = current.result, mins = Math.max(1, Math.ceil(current.ex.dur / 60));
-      S.sessions.push({ id: uid(), d: today(), move: current.moveId, score: r.overall, kind: r.kind, min: mins, note: $('#resNote').value.trim(), u: Date.now() });
-      commit(); $('#resCard').classList.add('hide'); toast('Saved to your log'); break;
+      const keep = $('#keepVid').checked, id = uid();
+      try { localStorage.setItem('lz-keep', keep ? '1' : '0'); } catch (e) {}
+      S.sessions.push({ id, d: today(), move: current.moveId, score: r.overall, kind: r.kind, min: mins, note: $('#resNote').value.trim(), vid: keep || undefined, u: Date.now() });
+      commit(); $('#resCard').classList.add('hide');
+      if (keep) {
+        const { blob, ex, result, moveId } = current;
+        navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear saved videos
+        clips.put(id, { blob, ex: { f: ex.f, lm: ex.lm, fps: ex.fps, dur: ex.dur }, result, moveId, size: blob.size })
+          .then(() => { localClips.add(id); render(); toast('Saved with video'); })
+          .catch(() => { const se = S.sessions.find(x => x.id === id); if (se) { delete se.vid; se.u = Date.now(); commit(); } toast('Saved, but the video didn’t fit in storage'); });
+      } else toast('Saved to your log');
+      current = null; break;
     }
     case 'res-discard': $('#resCard').classList.add('hide'); current = null; break;
+    case 'view-close': $('#resCard').classList.add('hide'); current = null; setTab('home'); break;
+    case 'view-delvid': twoTap(b, async () => {
+      const id = current.viewing; await clips.del(id).catch(() => {}); localClips.delete(id);
+      const se = S.sessions.find(x => x.id === id); if (se) { delete se.vid; se.u = Date.now(); }
+      $('#resCard').classList.add('hide'); current = null; commit(); setTab('home'); toast('Video deleted (score kept)');
+    }); break;
+    case 'clip-open': (async () => {
+      const c = await clips.get(b.dataset.id).catch(() => null); if (!c) { toast('Video not found on this device'); return; }
+      const m = S.moves.find(x => x.id === c.moveId);
+      current = { blob: c.blob, ex: c.ex, result: c.result, moveId: c.moveId, focus: focusKeys(m), viewing: b.dataset.id };
+      setTab('practice'); $('#camCard').classList.add('hide'); showResult();
+    })(); break;
+    case 'clips-clear': twoTap(b, async () => {
+      for (const k of [...localClips]) { await clips.del(k).catch(() => {}); const se = S.sessions.find(x => x.id === k); if (se) { delete se.vid; se.u = Date.now(); } }
+      localClips.clear(); commit(); toast('All saved videos deleted (scores kept)');
+    }); break;
     case 'signout': window.__fb?.auth().signOut(); break;
   }
 });
