@@ -64,15 +64,19 @@ nav button.on{color:var(--gold)}
 .seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;border:1px solid var(--line)}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-size:14px}
 .seg button.on{background:var(--gold);color:#1b1208;font-weight:600}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2c2422;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:50;display:flex;gap:12px;align-items:center;max-width:92vw}
-.toast.on{opacity:1;transform:translateX(-50%)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2c2422;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50;display:flex;gap:12px;align-items:center;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .toast button{padding:4px 10px;font-size:14px}
 .prog{margin:12px 0}
 .sure{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
-.hide{display:none!important}
+.hide,[hidden]{display:none!important}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0}
 .chk .p{width:52px;text-align:right;font-weight:700}
 .spark{width:90px;height:28px}
+.tl{display:flex;gap:2px;height:22px;border-radius:7px;overflow:hidden}.tl i{display:block;cursor:pointer;min-width:3px}
+.fedit{background:var(--card2);border-radius:12px;padding:12px;margin:2px 0 10px}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.parts label{display:flex;gap:8px;align-items:center;margin:0;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px}.parts input{width:18px;height:18px;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold)}
+.list>div.fedit{display:block;border-top:0}
 footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 </style>
 </head>
@@ -110,7 +114,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
       <button class="pri grow" data-act="cam-start">● Camera</button>
       <label class="btn grow" style="margin:0;text-align:center;color:var(--tx);font-size:16px">⇪ Upload clip<input type="file" accept="video/*" id="pFile" hidden></label>
     </div>
-    <div class="mut" style="margin-top:8px">Film your whole body, head to feet, in good light. Slow-motion (60–120 fps) helps with fast footwork.</div>
+    <div class="mut" style="margin-top:8px">Film your whole body, head to feet, in good light. Slow-motion (60–120 fps) helps with fast footwork. Clips up to 5 minutes; for a full dance you can upload just a section and it finds where it fits.</div>
   </div>
 
   <div class="card hide" id="camCard">
@@ -130,7 +134,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
   <div id="resCard" class="hide">
     <div class="card">
       <div class="row"><div class="grow"><div class="mut" id="resKind">Score</div><div class="score" id="resScore">–</div></div><div id="resSide" class="mut" style="text-align:right"></div></div>
-      <div id="resTempo" class="mut" style="margin-top:8px"></div>
+      <div id="resFocus" class="mut" style="margin-top:6px"></div>
+      <div id="resTempo" class="mut" style="margin-top:4px"></div>
+      <div id="resTl" class="hide" style="margin-top:12px"><div class="mut" style="font-size:13px;margin-bottom:5px">Through the dance · tap a section to watch it</div><div class="tl" id="resTlBar"></div><div class="row mut" style="font-size:12px;justify-content:space-between;margin-top:3px"><span>0:00</span><span id="resTlEnd"></span></div></div>
     </div>
     <div class="card" id="resTipsCard"><h2>What to fix</h2><div id="resTips"></div></div>
     <div class="card"><div class="stage" id="revStage"><video id="revVid" playsinline controls muted></video><canvas id="revCv"></canvas></div>
@@ -146,11 +152,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <section class="view" id="v-moves">
   <div class="card">
     <div class="row"><h2 class="grow" style="margin:0">Moves</h2><button class="sm" data-act="move-new">+ New move</button></div>
-    <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
+    <form id="moveForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Basic step or Full dance"><label>Focus</label><select name="focus"><option value="">Guess from the name</option><option value="all">Whole body</option><option value="legs">Legs &amp; feet</option><option value="arms">Arms</option><option value="custom">Custom (choose after adding)</option></select><div class="row" style="margin-top:10px"><button class="pri" type="submit">Add</button><button type="button" data-act="move-cancel">Cancel</button></div></form>
     <div class="list" id="moveList" style="margin-top:6px"></div>
     <button class="sm hide" id="starterBtn" data-act="starter" style="margin-top:10px">Add starter moves</button>
   </div>
-  <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks.</div>
+  <div class="card mut" style="font-size:14px">A <b style="color:var(--tx)">reference</b> is a clip of a good dancer doing the move. Your attempts are compared to it frame by frame, even at a different speed. Without one, you still get the posture checks. Tap ◎ on a move to choose which body parts are scored. For a <b style="color:var(--tx)">full dance</b>, upload the whole performance as the reference.</div>
 </section>
 
 <!-- SETTINGS -->
@@ -187,9 +193,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS } from './analysis.js?v=1.0.2'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus } from './analysis.js?v=1.1.0'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -202,7 +208,8 @@ const MODELS = {
   lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
   full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
 };
-const STARTERS = ['Basic step', 'Arms: one out, one bent', 'Toe stand', 'Travelling step', 'Spin', 'Finale pose'];
+const STARTERS = ['Basic step', 'Arms: one out, one bent', 'Toe stand', 'Travelling step', 'Spin', 'Finale pose', 'Full dance'];
+const MAX_SEC = 300, MAX_FRAMES = 2400;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
@@ -214,6 +221,9 @@ const LKEY = 'lezginators-state';
 const blank = () => ({ moves: [], sessions: [], del: {}, set: { ball: '', fps: 15, model: 'full', u: 0 } });
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(LKEY) || '{}')); S.set = Object.assign(blank().set, S.set); } catch (e) {}
+// v1.1: every move gets a focus (guessed from its name for older moves).
+function migrate() { let ch = false; for (const m of S.moves) if (!m.focus) { m.focus = guessFocus(m.name); m.u = Date.now(); ch = true; } return ch; }
+migrate();
 
 function merge(a, b) {
   const out = blank();
@@ -366,8 +376,8 @@ async function extract(blob, onProg) {
   await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This video format can’t be read in the browser.')); });
   let dur = v.duration;
   if (!isFinite(dur)) { v.currentTime = 1e9; await new Promise(r => (v.onseeked = r)); dur = v.duration || v.currentTime; }
-  dur = Math.min(dur, 90);
-  const fps = S.set.fps || 15, n = Math.max(2, Math.floor(dur * fps));
+  dur = Math.min(dur, MAX_SEC);
+  const fps = Math.max(4, Math.min(S.set.fps || 15, Math.floor(MAX_FRAMES / dur))), n = Math.max(2, Math.floor(dur * fps));
   const pose = await getPose();
   const asp = v.videoWidth / v.videoHeight;
   const out = { f: [], lm: [], ank: [], fps, dur, asp };
@@ -386,9 +396,10 @@ async function extract(blob, onProg) {
   return out;
 }
 const packF = f => f.map(r => r.map(x => (Number.isNaN(x) ? null : Math.round(x * 10) / 10)));
-const unpackF = f => f.map(r => r.map(x => (x === null ? NaN : x)));
+// Older references have fewer features: pad with NaN (not visible).
+const unpackF = f => f.map(r => FEATS.map((_, i) => (r[i] === null || r[i] === undefined ? NaN : r[i])));
 
-let current = null; // { blob, ex, result, moveId, kind }
+let current = null, openMove = null; // { blob, ex, result, moveId, kind }
 async function analyseClip(blob, { mode, moveId }) {
   cancelAn = false;
   $('#anCard').classList.remove('hide'); $('#resCard').classList.add('hide');
@@ -406,12 +417,21 @@ async function analyseClip(blob, { mode, moveId }) {
     const m = S.moves.find(x => x.id === moveId); if (!m) return;
     m.ref = { f: JSON.stringify(packF(ex.f)), fps: ex.fps, dur: +ex.dur.toFixed(1), spm: tempo(ex.ank, ex.fps) || 0, at: today() }; m.u = Date.now();
     try { await idb.put(moveId, blob); localRefs.add(moveId); } catch (e) {}
-    commit(); toast(`Reference saved for “${m.name}”`); return;
+    commit(); toast(`Reference saved for “${m.name}” (${mmss(ex.dur)})`); return;
   }
   const m = S.moves.find(x => x.id === moveId);
   let result;
-  if (m?.ref) result = { kind: 'ref', ...compare({ f: ex.f, fps: ex.fps }, { f: unpackF(JSON.parse(m.ref.f)), fps: m.ref.fps }) };
-  else result = { kind: 'rules', ...ruleChecks(ex.f) };
+  const fk = focusKeys(m);
+  if (m?.ref) result = { kind: 'ref', ...compare({ f: ex.f, fps: ex.fps }, { f: unpackF(JSON.parse(m.ref.f)), fps: m.ref.fps }, { focus: fk }) };
+  else {
+    result = { kind: 'rules', ...ruleChecks(ex.f) };
+    if (!result.error) { // only the checks for the parts in focus
+      const want = { torso: fk.has('lean'), head: fk.has('head'), arms: ['lElb', 'rElb', 'lArm', 'rArm'].some(k => fk.has(k)) };
+      result.checks = result.checks.filter(c => want[c.g]);
+      const sc = result.checks.filter(c => c.pct !== null);
+      result.overall = sc.length ? Math.round(sc.reduce((a, c) => a + c.pct, 0) / sc.length) : null;
+    }
+  }
   if (result.error) { toast(result.error); return; }
   result.spm = tempo(ex.ank, ex.fps);
   if (result.kind === 'ref') {
@@ -424,10 +444,13 @@ async function analyseClip(blob, { mode, moveId }) {
         : 'Footwork tempo matches the reference.';
     }
   }
-  current = { blob, ex, result, moveId: m ? m.id : '' };
+  current = { blob, ex, result, moveId: m ? m.id : '', focus: fk };
   showResult();
 }
 
+// Which feature group a bone belongs to, to dim the parts that aren't in focus.
+const BONE_F = { '11-13': 'lArm', '13-15': 'lElb', '12-14': 'rArm', '14-16': 'rElb', '23-25': 'lHip', '25-27': 'lKnee', '27-31': 'lFoot', '27-29': 'lFoot', '24-26': 'rHip', '26-28': 'rKnee', '28-32': 'rFoot', '28-30': 'rFoot' };
+const boneOn = (a, b, fk) => { const k = BONE_F[a + '-' + b]; return !k || !fk || fk.has(k); };
 function scoreColor(s) { return s >= 80 ? 'var(--ok)' : s >= 60 ? 'var(--warn)' : 'var(--bad)'; }
 function showResult() {
   const { result: r, ex } = current;
@@ -436,6 +459,13 @@ function showResult() {
   $('#resKind').textContent = r.kind === 'ref' ? `Match with reference · ${m?.name || ''}` : `Posture score · ${m?.name || 'Free practice'}`;
   $('#resScore').textContent = r.overall; $('#resScore').style.color = scoreColor(r.overall);
   $('#resSide').innerHTML = r.kind === 'ref' && r.mirrored ? 'You danced it<br>mirrored (other side)' : '';
+  $('#resScore').textContent = r.overall ?? '–';
+  const fName = m ? (m.focus === 'custom' ? 'Custom parts' : PRESETS[m.focus]?.n || 'Whole body') : 'Whole body';
+  $('#resFocus').textContent = `Focus: ${fName}` + (r.section ? ` · matched to ${mmss(r.section.from)}–${mmss(r.section.to)} of the reference` : '');
+  // timeline of section scores (full dances)
+  const tl = r.kind === 'ref' && r.timeline?.length > 1 ? r.timeline : null;
+  $('#resTl').classList.toggle('hide', !tl);
+  if (tl) $('#resTlBar').innerHTML = tl.map(x => `<i data-seek="${x.t0.toFixed(2)}" title="${mmss(x.t0)}" style="flex:${(x.t1 - x.t0).toFixed(2)};background:${x.score === null ? 'var(--card2)' : scoreColor(x.score)}"></i>`).join('') , $('#resTlEnd').textContent = mmss(tl[tl.length - 1].t1);
   $('#resTempo').textContent = [r.spm ? `≈ ${r.spm} foot lifts/min` : '', r.tempo || ''].filter(Boolean).join(' · ');
   // tips
   let tips = [];
@@ -445,9 +475,10 @@ function showResult() {
   $('#resTips').innerHTML = tips.length ? tips.map(t => `<div class="tip">${t.t != null ? `<span class="t" data-seek="${t.t}">${mmss(t.t)}</span>` : '<span class="t" style="text-decoration:none">•</span>'}<span>${esc(t.text)}</span></div>`).join('') : '<div class="mut">Nothing major — great work. Keep drilling for consistency.</div>';
   // breakdown
   if (r.kind === 'ref') {
-    $('#resFeats').innerHTML = r.per.map(p => p.score === null ? `<div class="feat"><div class="row"><span>${p.n}</span><span class="mut">not visible</span></div></div>` : `<div class="feat"><div class="row"><span>${p.n}</span><span>${p.score}</span></div><div class="bar"><i style="width:${p.score}%;background:${scoreColor(p.score)}"></i></div></div>`).join('');
+    const row = p => p.score === null ? `<div class="feat"><div class="row"><span>${p.n}</span><span class="mut">not visible</span></div></div>` : `<div class="feat"${p.scored ? '' : ' style="opacity:.45"'}><div class="row"><span>${p.n}${p.scored ? '' : ' <span class="mut">· not scored</span>'}</span><span>${p.score}</span></div><div class="bar"><i style="width:${p.score}%;background:${p.scored ? scoreColor(p.score) : 'var(--mut)'}"></i></div></div>`;
+    $('#resFeats').innerHTML = r.per.filter(p => p.scored).map(row).join('') + r.per.filter(p => !p.scored).map(row).join('');
   } else {
-    $('#resFeats').innerHTML = r.checks.map(c => `<div class="chk"><div class="grow"><div>${c.n}</div><div class="mut" style="font-size:13px">${esc(c.hint)}</div></div><div class="p" style="color:${c.pct === null ? 'var(--mut)' : scoreColor(c.pct)}">${c.pct === null ? '–' : c.pct + '%'}</div></div>`).join('') + '<div class="mut" style="font-size:13px;margin-top:6px">Add a reference clip to this move for a frame-by-frame comparison.</div>';
+    $('#resFeats').innerHTML = (r.checks.length ? '' : '<div class="mut">No posture checks for these parts yet. Add a reference clip for a full comparison.</div>') + r.checks.map(c => `<div class="chk"><div class="grow"><div>${c.n}</div><div class="mut" style="font-size:13px">${esc(c.hint)}</div></div><div class="p" style="color:${c.pct === null ? 'var(--mut)' : scoreColor(c.pct)}">${c.pct === null ? '–' : c.pct + '%'}</div></div>`).join('') + '<div class="mut" style="font-size:13px;margin-top:6px">Add a reference clip to this move for a frame-by-frame comparison.</div>';
   }
   // review player with skeleton
   const v = $('#revVid'); if (v.src) URL.revokeObjectURL(v.src);
@@ -455,7 +486,7 @@ function showResult() {
   const worstT = new Set((r.kind === 'ref' ? r.tips : []).map(t => Math.round(t.t * ex.fps)));
   const draw = () => {
     const i = Math.min(ex.lm.length - 1, Math.max(0, Math.round(v.currentTime * ex.fps)));
-    drawPose($('#revCv'), v, ex.lm[i], worstT.has(i) ? () => '#e0483e' : null);
+    drawPose($('#revCv'), v, ex.lm[i], (a, b) => (!boneOn(a, b, current.focus) ? 'rgba(212,162,76,.28)' : worstT.has(i) ? '#e0483e' : '#d4a24c'));
     if (!v.paused && !v.ended) requestAnimationFrame(draw);
   };
   v.onplay = draw; v.onseeked = draw; v.onloadeddata = draw;
@@ -493,12 +524,15 @@ function render() {
   const opts = `<option value="">Free practice (posture checks)</option>` + S.moves.map(m => `<option value="${m.id}">${esc(m.name)}${m.ref ? ' ✓' : ''}</option>`).join('');
   for (const sel of [$('#pMove'), $('#logForm [name=move]')]) { const v = sel.value; sel.innerHTML = opts; if ([...sel.options].some(o => o.value === v)) sel.value = v; }
   const pm = mv($('#pMove').value);
-  $('#pMoveInfo').innerHTML = !pm ? 'No reference: you get posture checks (upright torso, head up, arm height, classic arm shape).' : pm.ref ? `Compared to the reference clip (${pm.ref.dur}s).` : `No reference clip yet. Add one in Moves for a full comparison.`;
+  const pf = pm ? (pm.focus === 'custom' ? 'custom parts' : (PRESETS[pm.focus] || PRESETS.all).n.toLowerCase()) : '';
+  $('#pMoveInfo').innerHTML = !pm ? 'No reference: you get posture checks (upright torso, head up, arm height, classic arm shape).' : pm.ref ? `Compared to the reference clip (${mmss(pm.ref.dur)}) · scoring ${pf}.` : `No reference clip yet, so posture checks only · scoring ${pf}. Add a reference in Moves for a full comparison.`;
   // moves
   $('#moveList').innerHTML = S.moves.length ? S.moves.map(m => {
     const sc = S.sessions.filter(s => s.move === m.id && s.score != null).sort((a, b) => (a.d + a.u).localeCompare(b.d + b.u)).map(s => s.score);
-    return `<div><div class="grow"><div>${esc(m.name)}</div><div class="row" style="margin-top:4px">${m.ref ? `<span class="tag ok">reference ✓ ${m.ref.dur}s${localRefs.has(m.id) ? '' : ' · video on other device'}</span>` : '<span class="tag">no reference</span>'}${sc.length ? `<span class="tag">best ${Math.max(...sc)}</span>` : ''}</div></div>${spark(sc.slice(-12))}
-      <label class="btn sm" style="margin:0;font-size:14px;color:var(--tx);padding:7px 11px">${m.ref ? 'Replace' : '+ Reference'}<input type="file" accept="video/*" data-ref="${m.id}" hidden></label><button class="sm" data-del-move="${m.id}">✕</button></div>`;
+    const fN = m.focus === 'custom' ? 'Custom: ' + GROUPS.filter(g => (m.parts || []).includes(g.k)).map(g => g.n.toLowerCase()).join(', ') : (PRESETS[m.focus] || PRESETS.all).n;
+    const edit = openMove !== m.id ? '' : `<div class="fedit"><div class="mut" style="font-size:13px;margin-bottom:6px">What should be scored for “${esc(m.name)}”?</div><div class="seg">${['all', 'legs', 'arms', 'custom'].map(f => `<button class="${m.focus === f ? 'on' : ''}" data-act="focus" data-id="${m.id}" data-f="${f}">${f === 'custom' ? 'Custom' : PRESETS[f].n}</button>`).join('')}</div>${m.focus === 'custom' ? `<div class="parts">${GROUPS.map(g => `<label><input type="checkbox" data-part="${g.k}" data-id="${m.id}" ${(m.parts || []).includes(g.k) ? 'checked' : ''}>${g.n}</label>`).join('')}</div>` : ''}<div class="mut" style="font-size:13px;margin-top:8px">Other parts are still shown in the breakdown, greyed out, but don’t affect the score.</div></div>`;
+    return `<div><div class="grow"><div>${esc(m.name)}</div><div class="row" style="margin-top:4px"><button class="tag" style="padding:2px 8px;border-radius:7px;font-size:12px" data-act="move-open" data-id="${m.id}">◎ ${esc(fN)}</button>${m.ref ? `<span class="tag ok">reference ✓ ${m.ref.dur}s${localRefs.has(m.id) ? '' : ' · video on other device'}</span>` : '<span class="tag">no reference</span>'}${sc.length ? `<span class="tag">best ${Math.max(...sc)}</span>` : ''}</div></div>${spark(sc.slice(-12))}
+      <label class="btn sm" style="margin:0;font-size:14px;color:var(--tx);padding:7px 11px">${m.ref ? 'Replace' : '+ Reference'}<input type="file" accept="video/*" data-ref="${m.id}" hidden></label><button class="sm" data-del-move="${m.id}">✕</button></div>${edit}`;
   }).join('') : '<div class="mut">No moves yet.</div>';
   $('#starterBtn').classList.toggle('hide', S.moves.length > 0);
   // settings
@@ -521,6 +555,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'ballQuick' || t.id === 'ballDate') setBall(t.value);
   if (t.id === 'pMove') render();
+  if (t.dataset.part) { const m = S.moves.find(x => x.id === t.dataset.id); if (!m) return; const set = new Set(m.parts || []); t.checked ? set.add(t.dataset.part) : set.delete(t.dataset.part); if (!set.size) { t.checked = true; toast('Keep at least one part'); return; } m.parts = GROUPS.map(g => g.k).filter(k => set.has(k)); m.u = Date.now(); commit(); }
   if (t.id === 'pFile' && t.files[0]) { const f = t.files[0]; t.value = ''; analyseClip(f, { mode: 'attempt', moveId: $('#pMove').value }); }
   if (t.dataset.ref && t.files[0]) { const f = t.files[0], id = t.dataset.ref; t.value = ''; setTab('practice'); analyseClip(f, { mode: 'ref', moveId: id }); }
 });
@@ -546,7 +581,9 @@ document.addEventListener('click', e => {
     case 'log-close': $('#logForm').classList.add('hide'); break;
     case 'move-new': $('#moveForm').classList.remove('hide'); $('#moveForm').name.focus(); break;
     case 'move-cancel': $('#moveForm').classList.add('hide'); break;
-    case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, u: Date.now() }))); commit(); break;
+    case 'starter': S.moves.push(...STARTERS.map(n => ({ id: uid(), name: n, focus: guessFocus(n), u: Date.now() }))); commit(); break;
+    case 'move-open': openMove = openMove === b.dataset.id ? null : b.dataset.id; render(); break;
+    case 'focus': { const m = S.moves.find(x => x.id === b.dataset.id); if (!m) break; m.focus = b.dataset.f; if (m.focus === 'custom' && !m.parts?.length) m.parts = [...(PRESETS.all.g)]; m.u = Date.now(); commit(); break; }
     case 'cam-start': camStart(); break;
     case 'cam-stop': camStop(); break;
     case 'cam-flip': cam.facing = cam.facing === 'user' ? 'environment' : 'user'; camStop(); camStart(); break;
@@ -554,7 +591,7 @@ document.addEventListener('click', e => {
     case 'rev-slow': { const v = $('#revVid'); v.playbackRate = v.playbackRate === 1 ? 0.5 : v.playbackRate === 0.5 ? 0.25 : 1; b.textContent = `Speed: ${v.playbackRate}×`; break; }
     case 'ref-play': (async () => { const blob = await idb.get(current.moveId); if (!blob) return; const rv = $('#refVid'); if (rv.src) URL.revokeObjectURL(rv.src); rv.src = URL.createObjectURL(blob); $('#refStage').classList.remove('hide'); rv.play().catch(() => {}); })(); break;
     case 'res-save': {
-      const r = current.result, mins = Math.max(1, Math.round(current.ex.dur / 60));
+      const r = current.result, mins = Math.max(1, Math.ceil(current.ex.dur / 60));
       S.sessions.push({ id: uid(), d: today(), move: current.moveId, score: r.overall, kind: r.kind, min: mins, note: $('#resNote').value.trim(), u: Date.now() });
       commit(); $('#resCard').classList.add('hide'); toast('Saved to your log'); break;
     }
@@ -569,7 +606,10 @@ $('#logForm').onsubmit = e => {
 };
 $('#moveForm').onsubmit = e => {
   e.preventDefault(); const name = e.target.name.value.trim(); if (!name) return;
-  S.moves.push({ id: uid(), name, u: Date.now() }); e.target.reset(); e.target.classList.add('hide'); commit();
+  const focus = e.target.focus.value || guessFocus(name), id = uid();
+  S.moves.push({ id, name, focus, u: Date.now() }); e.target.reset(); e.target.classList.add('hide');
+  if (focus === 'custom') openMove = id;
+  commit();
 };
 
 /* ---------- Firebase sync ---------- */
