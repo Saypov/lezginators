@@ -236,9 +236,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus, mapTime, fitGhost } from './analysis.js?v=1.4.0'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus, mapTime, fitGhost } from './analysis.js?v=1.4.1'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -329,15 +329,48 @@ document.addEventListener('pointerdown', e => { if (armed && e.target !== armed)
 
 /* ---------- pose engine ---------- */
 let poseP = null, poseModel = null;
-async function getPose() {
+const withTimeout = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
+// Download the model once with progress and a stall timeout, then keep it in Cache Storage so later runs work offline.
+async function modelBuffer(name, onStatus) {
+  const url = MODELS[name] || MODELS.full;
+  let cache = null;
+  try { cache = await caches.open('lz-models'); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) {}
+  const ctl = new AbortController(); let timer;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 20000); };
+  onStatus?.('Downloading pose model…'); arm();
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const total = +r.headers.get('content-length') || 0, parts = []; let got = 0;
+    if (r.body?.getReader) {
+      const rd = r.body.getReader();
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        arm(); parts.push(value); got += value.length;
+        onStatus?.(total ? `Downloading pose model… ${Math.round(got / total * 100)}%` : `Downloading pose model… ${(got / 1e6).toFixed(1)} MB`);
+      }
+    } else { const b = new Uint8Array(await r.arrayBuffer()); parts.push(b); got = b.length; }
+    const buf = new Uint8Array(got); let o = 0; for (const x of parts) { buf.set(x, o); o += x.length; }
+    try { await cache?.put(url, new Response(buf.slice())); } catch (e) {}
+    return buf;
+  } catch (e) {
+    throw new Error('The pose model download stalled. Check your connection and try again.');
+  } finally { clearTimeout(timer); }
+}
+async function getPose(onStatus) {
   if (window.__POSE_STUB) return window.__POSE_STUB;
   if (poseP && poseModel === S.set.model) return poseP;
   poseModel = S.set.model;
   poseP = (async () => {
-    const { FilesetResolver, PoseLandmarker } = await import('./vendor/mediapipe/vision_bundle.mjs');
+    onStatus?.('Loading pose engine…');
+    const { FilesetResolver, PoseLandmarker } = await withTimeout(import('./vendor/mediapipe/vision_bundle.mjs'), 30000, 'Could not load the pose engine. Check your connection.');
     const fs = await FilesetResolver.forVisionTasks('./vendor/mediapipe/wasm');
-    const mk = delegate => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MODELS[S.set.model] || MODELS.full, delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-    try { return await mk('GPU'); } catch (e) { return await mk('CPU'); }
+    const buf = await modelBuffer(S.set.model, onStatus);
+    const mk = delegate => PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf.slice(), delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    onStatus?.('Starting pose model…');
+    // On some iPhones the GPU start never finishes instead of failing, so give it a time limit and fall back to the CPU.
+    try { return await withTimeout(mk('GPU'), 45000, 'gpu'); }
+    catch (e) { onStatus?.('Starting pose model (CPU)…'); return await withTimeout(mk('CPU'), 60000, 'The pose model didn’t start. Close and reopen the app, then try again.'); }
   })();
   poseP.catch(() => { poseP = null; });
   return poseP;
@@ -378,7 +411,7 @@ async function camStart() {
   const v = $('#camVid'); v.srcObject = cam.stream; await v.play().catch(() => {});
   $('#camStage').classList.toggle('mirror', cam.facing === 'user');
   $('#camCue').textContent = 'Loading pose model…';
-  let pose; try { pose = await getPose(); } catch (e) { $('#camCue').textContent = 'Could not load the pose model. Check your connection.'; return; }
+  let pose; try { pose = await getPose(t => { $('#camCue').textContent = t; }); } catch (e) { $('#camCue').textContent = e.message || 'Could not load the pose model. Check your connection.'; return; }
   $('#camCue').textContent = 'Step back so your whole body is in frame.';
   const recent = [];
   const loop = () => {
@@ -429,22 +462,30 @@ function recToggle(btn) {
 
 /* ---------- clip analysis ---------- */
 let cancelAn = false;
-async function extract(blob, onProg) {
+async function extract(blob, onProg, onStatus) {
   const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.preload = 'auto';
-  const url = URL.createObjectURL(blob); v.src = url;
-  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This video format can’t be read in the browser.')); });
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  // iPhone Safari may never load a video that isn't on the page, so attach it out of sight.
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.appendChild(v);
+  const url = URL.createObjectURL(blob); v.src = url; v.load();
+  try { return await extractFrom(v, onProg, onStatus); }
+  finally { v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url); }
+}
+async function extractFrom(v, onProg, onStatus) {
+  onStatus?.('Opening your clip…');
+  if (v.readyState < 2) await withTimeout(new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This video format can’t be read in the browser.')); }), 20000, 'Couldn’t open this video. Try a normal-speed clip, or re-save it from Photos.');
   let dur = v.duration;
-  if (!isFinite(dur)) { v.currentTime = 1e9; await new Promise(r => (v.onseeked = r)); dur = v.duration || v.currentTime; }
+  if (!isFinite(dur)) { v.currentTime = 1e9; await seekDone(v); dur = v.duration || v.currentTime; }
   dur = Math.min(dur, MAX_SEC);
   const fps = Math.max(4, Math.min(S.set.fps || 15, Math.floor(MAX_FRAMES / dur))), n = Math.max(2, Math.floor(dur * fps));
-  const pose = await getPose();
+  const pose = await getPose(onStatus);
   const asp = v.videoWidth / v.videoHeight;
   const out = { f: [], lm: [], ank: [], fps, dur, asp };
   for (let i = 0; i < n; i++) {
     if (cancelAn) throw new Error('cancelled');
     v.currentTime = Math.min(i / fps, dur - 0.001);
-    await new Promise(r => { v.onseeked = r; });
+    await seekDone(v);
     const res = pose.detectForVideo(v, nextTs(performance.now()));
     const lm = res.landmarks?.[0] || null;
     out.lm.push(lm ? lm.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4), visibility: +(p.visibility ?? 1).toFixed(2) })) : null);
@@ -452,9 +493,10 @@ async function extract(blob, onProg) {
     out.ank.push(lm ? [lm[27].y, lm[28].y, lm[27].visibility ?? 1, lm[28].visibility ?? 1] : [NaN, NaN, 0, 0]);
     onProg?.((i + 1) / n);
   }
-  URL.revokeObjectURL(url);
   return out;
 }
+// A seek that never reports back would stall the whole analysis, so move on after 3 s.
+const seekDone = v => new Promise(r => { const t = setTimeout(r, 3000); v.onseeked = () => { clearTimeout(t); r(); }; });
 const packF = f => f.map(r => r.map(x => (Number.isNaN(x) ? null : Math.round(x * 10) / 10)));
 // Older references have fewer features: pad with NaN (not visible).
 const unpackF = f => f.map(r => FEATS.map((_, i) => (r[i] === null || r[i] === undefined ? NaN : r[i])));
@@ -467,7 +509,7 @@ async function analyseClip(blob, { mode, moveId }) {
   $('#anMsg').textContent = 'Loading pose model…'; $('#anBar').style.width = '0';
   let ex;
   try {
-    ex = await extract(blob, p => { $('#anBar').style.width = (p * 100).toFixed(1) + '%'; $('#anMsg').textContent = `Reading your moves… ${Math.round(p * 100)}%`; });
+    ex = await extract(blob, p => { $('#anBar').style.width = (p * 100).toFixed(1) + '%'; $('#anMsg').textContent = `Reading your moves… ${Math.round(p * 100)}%`; }, t => { $('#anMsg').textContent = t; });
   } catch (e) { $('#anCard').classList.add('hide'); if (e.message !== 'cancelled') toast(e.message || 'Could not analyse that clip.'); return; }
   $('#anCard').classList.add('hide');
   const seen = ex.f.filter(f => f.filter(x => !Number.isNaN(x)).length >= 4).length;
