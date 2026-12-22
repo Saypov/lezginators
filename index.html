@@ -93,6 +93,21 @@ input[type=range]{-webkit-appearance:auto;appearance:auto;padding:0;border:0;bac
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.parts label{display:flex;gap:8px;align-items:center;margin:0;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px}.parts input{width:18px;height:18px;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold)}
 .list>div.fedit{display:block;border-top:0}
 footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
+/* learn */
+.lnrow{display:block!important}
+.lnhead{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:0;text-align:left;color:var(--tx)}
+.lnth{position:relative;flex:none;width:58px;height:74px;border-radius:10px;background:var(--card2);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--mut);font-size:20px}
+.lnth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lnth b{position:absolute;left:4px;top:4px;min-width:20px;padding:0 5px;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.lnhead .grow{min-width:0;overflow-wrap:anywhere}
+.lnlink{background:var(--card2);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#lnVidStage{max-height:52vh}#lnPStage{max-height:44vh;cursor:pointer}
+#lnPStage.flip{transform:none}#lnPStage.flip video,#lnPStage.flip img{transform:scaleX(-1)}
+.lnempty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut)}
+.lndots{display:flex;gap:3px;margin:10px 0}.lndots button{flex:1;min-width:0;padding:9px 0;border:0;background:none;border-radius:0}
+.lndots i{display:block;height:7px;border-radius:4px;background:var(--line)}.lndots .ok i{background:var(--ok)}.lndots .cur i{background:var(--gold)}
+#lnPTitle{font-size:22px;margin:2px 0 4px;overflow-wrap:anywhere}#lnPNote{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -116,6 +131,53 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
       <div class="row" style="margin-top:10px"><button class="pri" type="submit">Save</button><button type="button" data-act="log-close">Cancel</button></div>
     </form>
     <div class="list" id="logList" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<!-- LEARN -->
+<section class="view" id="v-learn">
+  <div id="lnList">
+    <div class="card">
+      <div class="row"><h2 class="grow" style="margin:0">Lessons</h2><button class="sm" data-ln="new">+ New lesson</button></div>
+      <form id="lnForm" class="hide" style="margin-top:8px"><label>Name</label><input name="name" required maxlength="60" placeholder="e.g. Ball routine"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Create</button><button type="button" data-ln="new-x">Cancel</button></div></form>
+      <div class="list" id="lnLessons" style="margin-top:6px"></div>
+    </div>
+    <div class="card mut">A lesson is a full dance video plus its steps in order. Add a photo for each step, or grab frames straight from the video, then learn them one at a time.</div>
+  </div>
+
+  <div id="lnEdit" class="hide">
+    <div class="row" style="margin-top:10px"><button class="sm" data-ln="back">‹ Lessons</button><input id="lnName" class="grow" style="width:auto" maxlength="60" aria-label="Lesson name"></div>
+    <div class="card">
+      <h2>Full dance</h2>
+      <div id="lnVidWrap" class="hide">
+        <div class="stage" id="lnVidStage"><video id="lnVid" playsinline controls preload="auto"></video></div>
+        <div class="row" style="margin-top:10px"><button class="sm" data-ln="nudge" data-d="-0.1">− 0.1s</button><button class="sm" data-ln="nudge" data-d="0.1">+ 0.1s</button><button class="sm pri grow" data-ln="grab" id="lnGrab">+ Step at 0:00.0</button></div>
+        <div class="lnlink hide" id="lnLink"><div id="lnLinkT" style="font-size:14px;margin-bottom:8px"></div><div class="row"><button class="sm" data-ln="link-t">Starts here</button><button class="sm" data-ln="link-e">Ends here</button><button class="sm" data-ln="link-x">Done</button></div></div>
+      </div>
+      <div class="mut" id="lnVidInfo" style="margin:8px 0"></div>
+      <label class="btn" style="display:inline-block;margin:0;color:var(--tx);font-size:14px;padding:8px 12px"><span id="lnVidBtn">⇪ Upload video</span><input type="file" accept="video/*" id="lnVidFile" hidden></label>
+    </div>
+    <div class="card">
+      <div class="row"><h2 class="grow" style="margin:0">Steps</h2><label class="btn" style="margin:0;color:var(--tx);font-size:14px;padding:7px 11px;border-radius:10px">+ Add photos<input type="file" accept="image/*" multiple id="lnPics" hidden></label></div>
+      <div class="list" id="lnSteps" style="margin-top:6px"></div>
+      <button class="pri hide" data-ln="start" id="lnStart" style="width:100%;margin-top:12px">Start learning</button>
+    </div>
+  </div>
+
+  <div id="lnPlay" class="hide">
+    <div class="card">
+      <div class="row"><button class="sm" data-ln="stop">‹ Edit steps</button><span class="mut grow" id="lnPCount" style="text-align:right"></span></div>
+      <div class="lndots" id="lnDots"></div>
+      <h2 id="lnPTitle"></h2><div class="mut" id="lnPNote"></div>
+      <div class="seg hide" id="lnPView" style="margin:10px 0"><button data-ln="view" data-v="pose">Photo</button><button data-ln="view" data-v="clip">Video</button></div>
+      <div class="stage" id="lnPStage" style="margin-top:10px"><video id="lnPVid" playsinline preload="auto"></video><img id="lnPImg" alt=""><div class="lnempty" id="lnPEmpty"></div></div>
+      <div id="lnPClip" class="hide">
+        <div class="seg" id="lnPScope" style="margin-top:10px"><button data-ln="scope" data-v="step">This step</button><button data-ln="scope" data-v="upto" id="lnPUpto"></button><button data-ln="scope" data-v="all">Whole dance</button></div>
+        <div class="row" style="margin-top:8px"><button class="sm" data-ln="pp" id="lnPP">▶ Play loop</button><button class="sm" data-ln="rate" id="lnRate">Speed 1×</button></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="sm" data-ln="flip" id="lnFlip">Mirror: off</button></div>
+      <div class="row" style="margin-top:14px"><button data-ln="prev" id="lnPrev" aria-label="Previous step">‹</button><button class="pri grow" data-ln="got" id="lnGot"></button><button data-ln="next" id="lnNext" aria-label="Next step">›</button></div>
+    </div>
   </div>
 </section>
 
@@ -229,6 +291,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 
 <nav>
   <button class="on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Learn</button>
   <button data-tab="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M12 9l7-1M12 9l-4 3 3 1M12 14l-3 7M12 14l3 4-1 3"/></svg>Practice</button>
   <button data-tab="moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Moves</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
@@ -236,9 +299,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:18px 0 6px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide">Undo</button></div>
 
 <script type="module">
-import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus, mapTime, fitGhost } from './analysis.js?v=1.4.1'; // keep ?v= equal to VERSION so updates fetch the new file
+import { feats, compare, ruleChecks, tempo, FEATS, GROUPS, PRESETS, focusKeys, guessFocus, mapTime, fitGhost } from './analysis.js?v=1.5.0'; // keep ?v= equal to VERSION so updates fetch the new file
 
-const VERSION = '1.4.1';
+const VERSION = '1.5.0';
 const FB = {
   apiKey: "AIzaSyA-G2sRbsXgsKVzrHnfQHrKkUvmY410vFc",
   authDomain: "lezginators.firebaseapp.com",
@@ -262,7 +325,7 @@ const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2
 
 /* ---------- state ---------- */
 const LKEY = 'lezginators-state';
-const blank = () => ({ moves: [], sessions: [], del: {}, set: { ball: '', fps: 15, model: 'full', u: 0 } });
+const blank = () => ({ moves: [], sessions: [], lessons: [], del: {}, set: { ball: '', fps: 15, model: 'full', u: 0 } });
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(LKEY) || '{}')); S.set = Object.assign(blank().set, S.set); } catch (e) {}
 // v1.1: every move gets a focus (guessed from its name for older moves).
@@ -280,7 +343,7 @@ function merge(a, b) {
   const out = blank();
   out.del = { ...a.del };
   for (const [k, v] of Object.entries(b.del || {})) out.del[k] = Math.max(out.del[k] || 0, v);
-  for (const L of ['moves', 'sessions']) {
+  for (const L of ['moves', 'sessions', 'lessons']) {
     const m = new Map();
     for (const it of [...(a[L] || []), ...(b[L] || [])]) { const o = m.get(it.id); if (!o || (it.u || 0) > (o.u || 0)) m.set(it.id, it); }
     out[L] = [...m.values()].filter(it => !(out.del[it.id] >= (it.u || 0)));
@@ -732,6 +795,7 @@ function render() {
   $('#danceList').innerHTML = dns.length ? dns.map(rowOf).join('') : '<div class="mut">No dances yet.</div>';
   $('#starterBtn').classList.toggle('hide', mvs.length > 0);
   $('#nMoves').textContent = `(${mvs.length})`; $('#nDances').textContent = `(${dns.length})`;
+  renderLearn();
   // settings
   $('#ballDate').value = S.set.ball || '';
   $$('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === +S.set.fps));
@@ -754,6 +818,7 @@ function setTab(t) {
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   if (t !== 'practice' && cam.stream && !cam.rec) camStop();
   if (t === 'settings') updClipInfo();
+  if (t !== 'learn') { $('#lnVid').pause(); $('#lnPVid').pause(); }
   scrollTo(0, 0);
 }
 $$('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -860,6 +925,268 @@ $('#danceForm').onsubmit = e => {
   S.moves.push({ id: uid(), name, kind: 'dance', focus: 'all', u: Date.now() }); e.target.reset(); e.target.classList.add('hide'); commit();
 };
 
+/* ---------- learn: a full dance video + ordered steps ----------
+   S.lessons: [{ id, name, vid, steps: [{ id, n, note, t, e, pic, ok }], u }]; t/e = start/end second in the video.
+   The video (key = lesson id) and step photos (key = step id) live in IndexedDB on this device only.
+   A cloud merge can replace S at any time, so always look lessons up again after an await. */
+const media = mkStore('lezginators-lessons', 'media');
+let localMedia = new Set(), lnBusy = 0;
+media.keys().then(k => { localMedia = new Set(k); render(); }).catch(() => {});
+const ln = { id: null, open: null, link: false, play: false, i: 0, view: 'pose', scope: 'step', rate: 1, flip: false, loaded: null, url: null, raf: 0, hold: false };
+const lesson = (id = ln.id) => S.lessons.find(l => l.id === id);
+const hasVid = l => !!l && localMedia.has(l.id);
+const tenth = t => { const d = Math.round(t * 10); return `${Math.floor(d / 600)}:${String(Math.floor(d % 600 / 10)).padStart(2, '0')}.${d % 10}`; };
+const stepName = (s, i) => s.n || `Step ${i + 1}`;
+function lnSave(id, fn) { const l = lesson(id); if (!l) return; fn(l); l.u = Date.now(); commit(); }
+
+const picUrls = new Map(), picWait = new Set();
+function picUrl(id) {
+  if (picUrls.has(id)) return picUrls.get(id);
+  if (localMedia.has(id) && !picWait.has(id)) {
+    picWait.add(id);
+    media.get(id).then(b => { if (b) { picUrls.set(id, URL.createObjectURL(b)); renderLearn(); } }).catch(() => {}).finally(() => picWait.delete(id));
+  }
+  return '';
+}
+async function putPic(id, blob) {
+  await media.put(id, blob); localMedia.add(id);
+  if (picUrls.has(id)) URL.revokeObjectURL(picUrls.get(id));
+  picUrls.set(id, URL.createObjectURL(blob));
+}
+async function dropMedia(id) { await media.del(id).catch(() => {}); localMedia.delete(id); if (picUrls.has(id)) { URL.revokeObjectURL(picUrls.get(id)); picUrls.delete(id); } }
+// Photos are shrunk to 1280 px so dozens of steps stay small.
+function toJpeg(src, w, h) {
+  const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', 0.86));
+}
+async function fileToJpeg(file) {
+  const url = URL.createObjectURL(file), im = new Image();
+  try { await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; }); return await toJpeg(im, im.naturalWidth, im.naturalHeight); }
+  finally { URL.revokeObjectURL(url); }
+}
+async function addPics(files) {
+  const id = ln.id; let ok = 0; lnBusy++;
+  navigator.storage?.persist?.().catch(() => {});
+  try {
+    for (const f of files) {
+      try { const sid = uid(); await putPic(sid, await fileToJpeg(f)); lnSave(id, l => l.steps.push({ id: sid, n: '', note: '', pic: 1 })); ok++; } catch (e) {}
+    }
+  } finally { lnBusy--; }
+  toast(ok === files.length ? `${ok} step${ok === 1 ? '' : 's'} added` : `${ok} of ${files.length} photos added. The rest couldn’t be read or stored.`);
+}
+async function setLessonVideo(file) {
+  const id = ln.id; lnBusy++; $('#lnVidInfo').textContent = 'Saving video…';
+  navigator.storage?.persist?.().catch(() => {});
+  try {
+    await media.put(id, file); localMedia.add(id);
+    if (ln.loaded === id) lnUnload();
+    lnSave(id, l => { l.vid = { size: file.size }; }); toast('Video saved');
+  } catch (e) { renderLearn(); toast('That video didn’t fit in storage. Try a shorter or lower-resolution one.'); }
+  finally { lnBusy--; }
+}
+async function grabFrame() {
+  const v = $('#lnVid'), id = ln.id; if (v.readyState < 2 || !v.videoWidth) { toast('Play the video for a moment first'); return; }
+  v.pause(); const t = +v.currentTime.toFixed(2), sid = uid(); lnBusy++;
+  try {
+    await putPic(sid, await toJpeg(v, v.videoWidth, v.videoHeight));
+    lnSave(id, l => {
+      // keep the steps in dance order: go right after the last step that starts earlier
+      let at = -1; l.steps.forEach((s, i) => { if (s.t != null && s.t <= t) at = i; });
+      if (at < 0) { const f = l.steps.findIndex(s => s.t != null); at = f < 0 ? l.steps.length - 1 : f - 1; }
+      l.steps.splice(at + 1, 0, { id: sid, n: '', note: '', t, pic: 1 });
+      toast(`Step ${at + 2} added at ${tenth(t)}`);
+    });
+  } catch (e) { toast('Could not save that frame'); }
+  finally { lnBusy--; }
+}
+
+/* one object URL for the lesson's video, shared by the edit and learning players */
+function lnUnload() { for (const q of ['#lnVid', '#lnPVid']) { const v = $(q); v.pause(); v.removeAttribute('src'); v.load(); } if (ln.url) URL.revokeObjectURL(ln.url); ln.url = ln.loaded = null; }
+async function lnLoad() {
+  const id = ln.id; if (ln.loaded === id) return;
+  lnUnload(); ln.loaded = id;
+  const b = await media.get(id).catch(() => null);
+  if (!b || ln.loaded !== id) return;
+  ln.url = URL.createObjectURL(b); lnAttach();
+}
+function lnAttach() { // only the visible player holds the video
+  if (!ln.url) return;
+  const on = $(ln.play ? '#lnPVid' : '#lnVid'), off = $(ln.play ? '#lnVid' : '#lnPVid');
+  if (off.getAttribute('src')) { off.pause(); off.removeAttribute('src'); off.load(); }
+  if (on.getAttribute('src') !== ln.url) { on.src = ln.url; on.load(); }
+}
+function lnOpen(id) { ln.id = id; ln.open = null; ln.link = ln.play = false; if (!id) lnUnload(); renderLearn(); scrollTo(0, 0); }
+
+/* learning mode: loop one step, everything so far, or the whole dance */
+const lnStep = () => lesson()?.steps[ln.i];
+const canClip = () => hasVid(lesson()) && lnStep()?.t != null;
+const clipOn = () => canClip() && (ln.view === 'clip' || !localMedia.has(lnStep().id));
+function stepEnd(l, s, dur) {
+  if (s.e != null && s.e > s.t) return Math.min(s.e, dur);
+  return Math.min(dur, ...l.steps.filter(x => x.t != null && x.t > s.t + 0.05).map(x => x.t));
+}
+function lnRange() {
+  const l = lesson(), s = lnStep(), dur = $('#lnPVid').duration || 0;
+  if (!s || s.t == null || ln.scope === 'all') return [0, dur];
+  const from = ln.scope === 'upto' ? Math.min(...l.steps.slice(0, ln.i + 1).filter(x => x.t != null).map(x => x.t)) : s.t;
+  return [from, stepEnd(l, s, dur)];
+}
+function lnCue(play) {
+  const v = $('#lnPVid'); if (!clipOn()) { v.pause(); return; }
+  if (v.readyState < 1) return; // onloadedmetadata calls back
+  v.currentTime = Math.max(0.03, lnRange()[0]); v.playbackRate = ln.rate;
+  if (play) v.play().catch(() => {});
+}
+function lnTick() {
+  const v = $('#lnPVid'); if (v.paused) return;
+  const [a, b] = lnRange();
+  if (!v.seeking && (v.currentTime >= b - 0.02 || v.currentTime < a - 0.3)) v.currentTime = a;
+  ln.raf = requestAnimationFrame(lnTick);
+}
+{
+  const v = $('#lnPVid'), e = $('#lnVid');
+  v.onloadedmetadata = () => lnCue(false);
+  v.onplay = () => { v.playbackRate = ln.rate; $('#lnPP').textContent = '❚❚ Pause'; cancelAnimationFrame(ln.raf); lnTick(); };
+  v.onpause = () => { $('#lnPP').textContent = '▶ Play loop'; };
+  v.onended = () => { v.currentTime = lnRange()[0]; v.play().catch(() => {}); };
+  e.onloadedmetadata = () => { if (e.currentTime === 0) e.currentTime = 0.05; }; // paints the first frame on iPhone
+  e.ontimeupdate = e.onseeked = () => { $('#lnGrab').textContent = `+ Step at ${tenth(e.currentTime)}`; };
+  e.onerror = () => { if (e.getAttribute('src')) toast('This video format can’t be played here. Try re-saving it from Photos.'); };
+}
+function lnGo(i) { const n = lesson()?.steps.length || 0; ln.i = Math.max(0, Math.min(n - 1, i)); const playing = !$('#lnPVid').paused; renderLearn(); lnCue(playing); }
+
+function renderLearn() {
+  if (ln.hold) return;
+  let l = lesson(); if (ln.id && !l) { ln.id = null; ln.play = false; lnUnload(); }
+  if (ln.play && !l?.steps.length) ln.play = false;
+  $('#lnList').classList.toggle('hide', !!l); $('#lnEdit').classList.toggle('hide', !l || ln.play); $('#lnPlay').classList.toggle('hide', !l || !ln.play);
+  if (!l) {
+    $('#lnLessons').innerHTML = S.lessons.length ? S.lessons.map(x => {
+      const ok = x.steps.filter(s => s.ok).length, first = x.steps.find(s => localMedia.has(s.id)), u = first && picUrl(first.id);
+      return `<div><button class="lnhead grow" data-ln="open" data-id="${x.id}"><span class="lnth">${u ? `<img src="${u}" alt="">` : '♪'}</span><span class="grow"><span style="display:block">${esc(x.name)}</span><span class="mut">${x.steps.length ? `${ok} of ${x.steps.length} steps learned` : 'No steps yet'}</span>${x.steps.length ? `<span class="bar" style="display:block;margin-top:6px"><i style="width:${ok / x.steps.length * 100}%"></i></span>` : ''}</span></button><button class="sm" data-ln="del" data-id="${x.id}" aria-label="Delete lesson">✕</button></div>`;
+    }).join('') : '<div class="mut">No lessons yet.</div>';
+    return;
+  }
+  const vid = hasVid(l); if (vid) { lnLoad(); lnAttach(); }
+  if (ln.play) return renderPlay(l);
+  if (document.activeElement !== $('#lnName')) $('#lnName').value = l.name;
+  $('#lnVidWrap').classList.toggle('hide', !vid); $('#lnVidBtn').textContent = vid ? 'Replace video' : '⇪ Upload video';
+  $('#lnVidInfo').textContent = vid ? 'Pause on a move, then add it as a step.' : l.vid ? 'The video is on another device. Upload it here to use it on this one.' : 'Upload the whole dance. It stays on this device.';
+  const oi = l.steps.findIndex(s => s.id === ln.open), o = l.steps[oi];
+  $('#lnLink').classList.toggle('hide', !(ln.link && o));
+  if (o) $('#lnLinkT').textContent = `${o.n ? `Step ${oi + 1} · ${o.n}` : `Step ${oi + 1}`}: ${o.t == null ? 'pause where it begins' : `starts ${tenth(o.t)}${o.e != null ? `, ends ${tenth(o.e)}` : ', ends at the next step'}`}`;
+  $('#lnStart').classList.toggle('hide', !l.steps.length);
+  $('#lnStart').textContent = l.steps.some(s => s.ok) && l.steps.some(s => !s.ok) ? 'Continue learning' : 'Start learning';
+  const box = $('#lnSteps');
+  if (box.contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; // don't wipe what's being typed
+  box.innerHTML = l.steps.length ? l.steps.map((s, i) => {
+    const u = picUrl(s.id), op = s.id === ln.open;
+    const head = `<button class="lnhead" data-ln="step" data-id="${s.id}" aria-expanded="${op}"><span class="lnth">${u ? `<img src="${u}" alt="">` : ''}<b>${i + 1}</b></span><span class="grow"><span style="display:block">${esc(stepName(s, i))}${s.ok ? ' <span style="color:var(--ok)">✓</span>' : ''}</span><span class="mut">${[s.t != null ? tenth(s.t) : '', s.pic && !localMedia.has(s.id) ? 'photo on other device' : '', esc(s.note)].filter(Boolean).join(' · ') || 'Tap to name it'}</span></span></button>`;
+    return `<div class="lnrow">${head}${op ? `<div class="fedit" style="margin-top:10px"><label style="margin-top:0">Name</label><input data-lnf="n" data-id="${s.id}" maxlength="60" value="${esc(s.n)}" placeholder="e.g. Side step, right arm out"><label>Note</label><textarea data-lnf="note" data-id="${s.id}" rows="2" maxlength="400" placeholder="Counts, arms, what to watch for">${esc(s.note)}</textarea>
+      <div class="row" style="margin-top:10px"><button class="sm" data-ln="up" ${i ? '' : 'disabled'}>↑ Earlier</button><button class="sm" data-ln="down" ${i < l.steps.length - 1 ? '' : 'disabled'}>↓ Later</button>${vid ? `<button class="sm" data-ln="link">${s.t == null ? 'Find in video' : 'Change timing'}</button>` : ''}<label class="btn" style="margin:0;color:var(--tx);font-size:14px;padding:7px 11px;border-radius:10px">${s.pic ? 'Replace photo' : 'Add photo'}<input type="file" accept="image/*" data-lnpic="${s.id}" hidden></label><button class="sm" data-ln="step-del">Delete</button></div></div>` : ''}</div>`;
+  }).join('') : '<div class="mut">No steps yet. Add photos in the order you dance them, or take frames from the video above.</div>';
+}
+function renderPlay(l) {
+  ln.i = Math.min(ln.i, l.steps.length - 1);
+  const s = l.steps[ln.i], n = l.steps.length, clip = clipOn(), u = picUrl(s.id), pic = localMedia.has(s.id);
+  $('#lnPCount').textContent = `Step ${ln.i + 1} of ${n} · ${l.steps.filter(x => x.ok).length} learned`;
+  $('#lnDots').innerHTML = l.steps.map((x, i) => `<button class="${i === ln.i ? 'cur' : x.ok ? 'ok' : ''}" data-ln="goto" data-i="${i}" aria-label="Step ${i + 1}"><i></i></button>`).join('');
+  $('#lnPTitle').textContent = stepName(s, ln.i); $('#lnPNote').textContent = s.note || '';
+  $('#lnPView').classList.toggle('hide', !(canClip() && pic));
+  $$('#lnPView button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'clip') === clip));
+  $('#lnPVid').classList.toggle('hide', !clip); $('#lnPClip').classList.toggle('hide', !clip);
+  const im = $('#lnPImg'); im.classList.toggle('hide', clip || !u); if (u && im.getAttribute('src') !== u) im.src = u;
+  $('#lnPEmpty').classList.toggle('hide', clip || pic); $('#lnPEmpty').textContent = s.pic ? 'This photo is on another device.' : 'No photo for this step yet.';
+  $$('#lnPScope button').forEach(b => b.classList.toggle('on', b.dataset.v === ln.scope));
+  $('#lnPUpto').textContent = ln.i ? `Steps 1–${ln.i + 1}` : 'From start';
+  $('#lnRate').textContent = `Speed ${ln.rate}×`; $('#lnFlip').textContent = `Mirror: ${ln.flip ? 'on' : 'off'}`; $('#lnPStage').classList.toggle('flip', ln.flip);
+  $('#lnPrev').disabled = !ln.i; $('#lnNext').disabled = ln.i === n - 1;
+  $('#lnGot').textContent = s.ok ? '✓ Learned (tap to undo)' : 'Got it';
+}
+
+$('#lnForm').onsubmit = e => {
+  e.preventDefault(); const name = e.target.name.value.trim(); if (!name) return;
+  const id = uid(); S.lessons.push({ id, name, steps: [], u: Date.now() });
+  e.target.reset(); e.target.classList.add('hide'); commit(); lnOpen(id);
+};
+$('#lnPStage').onclick = () => { if (!clipOn()) return; const v = $('#lnPVid'); v.paused ? v.play().catch(() => {}) : v.pause(); };
+document.addEventListener('change', async e => {
+  const t = e.target, files = t.files ? [...t.files] : [];
+  if (t.id === 'lnName' || t.dataset.lnf) {
+    // Redrawing here would swallow the tap that ended the typing, so just save.
+    const val = t.value.trim(); ln.hold = true;
+    lnSave(ln.id, l => { if (t.id === 'lnName') l.name = val || l.name; else { const s = l.steps.find(x => x.id === t.dataset.id); if (s) s[t.dataset.lnf] = val; } });
+    ln.hold = false; return;
+  }
+  if (!files.length) return;
+  if (t.id === 'lnVidFile') { t.value = ''; setLessonVideo(files[0]); }
+  if (t.id === 'lnPics') { t.value = ''; addPics(files); }
+  if (t.dataset.lnpic) {
+    const id = ln.id, sid = t.dataset.lnpic; lnBusy++;
+    try { await putPic(sid, await fileToJpeg(files[0])); lnSave(id, l => { const s = l.steps.find(x => x.id === sid); if (s) s.pic = 1; }); } catch (x) { toast('Could not read or store that photo'); }
+    finally { lnBusy--; }
+  }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ln]'); if (!b) return;
+  if (document.activeElement?.matches('#v-learn input,#v-learn textarea')) document.activeElement.blur(); // saves the text first; iPhone keeps focus on taps
+  const l = lesson(), id = ln.id, V = $('#lnVid'), P = $('#lnPVid');
+  const oi = l ? l.steps.findIndex(s => s.id === ln.open) : -1;
+  const move = d => lnSave(id, x => { const [s] = x.steps.splice(oi, 1); x.steps.splice(oi + d, 0, s); });
+  switch (b.dataset.ln) {
+    case 'new': $('#lnForm').classList.remove('hide'); $('#lnForm').name.focus(); break;
+    case 'new-x': $('#lnForm').classList.add('hide'); break;
+    case 'open': lnOpen(b.dataset.id); break;
+    case 'back': lnOpen(null); break;
+    case 'del': twoTap(b, () => {
+      const it = lesson(b.dataset.id); if (!it) return;
+      S.lessons = S.lessons.filter(x => x.id !== it.id); S.del[it.id] = Date.now(); commit();
+      toast(`“${it.name}” deleted`, () => { delete S.del[it.id]; it.u = Date.now(); S.lessons.push(it); commit(); });
+      setTimeout(async () => { if (!lesson(it.id)) for (const k of [it.id, ...it.steps.map(s => s.id)]) await dropMedia(k); }, 6000);
+    }); break;
+    case 'nudge': V.pause(); V.currentTime = Math.max(0, Math.min(V.duration || 0, V.currentTime + +b.dataset.d)); break;
+    case 'grab': grabFrame(); break;
+    case 'step': {
+      ln.open = ln.open === b.dataset.id ? null : b.dataset.id; ln.link = false;
+      const s = l.steps.find(x => x.id === ln.open); if (s?.t != null && V.readyState) { V.pause(); V.currentTime = s.t; }
+      renderLearn(); break;
+    }
+    case 'up': move(-1); break;
+    case 'down': move(1); break;
+    case 'link': ln.link = true; renderLearn(); $('#lnVidWrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
+    case 'link-t': V.pause(); lnSave(id, x => { const s = x.steps[oi]; s.t = +V.currentTime.toFixed(2); if (s.e != null && s.e <= s.t) delete s.e; }); break;
+    case 'link-e': {
+      V.pause(); const s = l.steps[oi], t = +V.currentTime.toFixed(2);
+      if (s.t == null || t <= s.t + 0.1) { toast(s.t == null ? 'Set where it starts first' : 'The end has to be after the start'); break; }
+      lnSave(id, x => { x.steps[oi].e = t; }); break;
+    }
+    case 'link-x': ln.link = false; renderLearn(); break;
+    case 'step-del': twoTap(b, () => {
+      const s = l.steps[oi]; ln.open = null; lnSave(id, x => { x.steps = x.steps.filter(y => y.id !== s.id); });
+      toast('Step deleted', () => lnSave(id, x => { x.steps.splice(oi, 0, s); }));
+      setTimeout(() => { if (!S.lessons.some(x => x.steps.some(y => y.id === s.id))) dropMedia(s.id); }, 6000);
+    }); break;
+    case 'start': { const f = l.steps.findIndex(s => !s.ok); V.pause(); ln.play = true; ln.i = Math.max(0, f); renderLearn(); lnCue(false); scrollTo(0, 0); break; }
+    case 'stop': P.pause(); ln.play = false; renderLearn(); scrollTo(0, 0); break;
+    case 'view': ln.view = b.dataset.v; renderLearn(); lnCue(ln.view === 'clip'); break;
+    case 'scope': ln.scope = b.dataset.v; renderLearn(); lnCue(true); break;
+    case 'pp': P.paused ? P.play().catch(() => {}) : P.pause(); break;
+    case 'rate': ln.rate = ln.rate === 1 ? 0.5 : ln.rate === 0.5 ? 0.25 : 1; P.playbackRate = ln.rate; renderLearn(); break;
+    case 'flip': ln.flip = !ln.flip; renderLearn(); break;
+    case 'goto': lnGo(+b.dataset.i); break;
+    case 'prev': lnGo(ln.i - 1); break;
+    case 'next': lnGo(ln.i + 1); break;
+    case 'got': {
+      const was = l.steps[ln.i].ok; lnSave(id, x => { x.steps[ln.i].ok = was ? 0 : 1; });
+      if (was) break;
+      if (lesson().steps.every(s => s.ok)) toast('Every step learned. Now try the whole dance!');
+      else if (ln.i < l.steps.length - 1) lnGo(ln.i + 1);
+      break;
+    }
+  }
+});
+
 /* ---------- Firebase sync ---------- */
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 (async () => {
@@ -899,7 +1226,7 @@ const loadScript = src => new Promise((res, rej) => { const s = document.createE
 })();
 
 /* ---------- auto-update: compare the live version with this one ---------- */
-let busy = () => !!cam.stream || !$('#anCard').classList.contains('hide') || !$('#resCard').classList.contains('hide');
+let busy = () => !!cam.stream || !$('#anCard').classList.contains('hide') || !$('#resCard').classList.contains('hide') || lnBusy || (!!ln.id && $('#v-learn').classList.contains('on'));
 async function checkUpdate() {
   try {
     const r = await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' });
